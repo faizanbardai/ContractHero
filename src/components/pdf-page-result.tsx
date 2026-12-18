@@ -1,8 +1,15 @@
+import { PDF_EXTRACTION_MESSAGES, PDF_PAGE_STATUS } from '@/constants/pdf'
 import { getPdfPageText } from '@/helpers/pdf-text-export'
 import type { PdfPageExtractionResult } from '@/types/pdf'
 import { CopyTextButton } from './copy-text-button'
 
-export function PdfPageResult({ page }: { page: PdfPageExtractionResult }) {
+export function PdfPageResult({
+  page,
+  canCopy,
+}: {
+  page: PdfPageExtractionResult
+  canCopy: boolean
+}) {
   const text = getPdfPageText(page)
 
   return (
@@ -11,7 +18,7 @@ export function PdfPageResult({ page }: { page: PdfPageExtractionResult }) {
         <h3 className="text-base font-semibold text-neutral-950">
           Page {page.pageNumber}
         </h3>
-        {text && (
+        {canCopy && text && (
           <CopyTextButton
             label="Copy page"
             accessibleLabel={`Copy page ${page.pageNumber}`}
@@ -30,8 +37,8 @@ export function PdfPageResult({ page }: { page: PdfPageExtractionResult }) {
           </div>
         ) : (
           <p className="text-sm leading-6 text-neutral-700">
-            {page.status === 'failed'
-              ? 'We could not extract text from this page.'
+            {page.status === PDF_PAGE_STATUS.FAILED
+              ? PDF_EXTRACTION_MESSAGES.PAGE_FAILED
               : 'This page has no extractable text.'}
           </p>
         )}

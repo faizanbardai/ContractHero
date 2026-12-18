@@ -1,7 +1,10 @@
+import { PDF_PAGE_STATUS } from '@/constants/pdf'
 import type { PdfPageExtractionResult } from '@/types/pdf'
 
 export function getPdfPageText(page: PdfPageExtractionResult): string {
-  return page.status === 'extracted' && page.text.trim() ? page.text : ''
+  return page.status === PDF_PAGE_STATUS.EXTRACTED && page.text.trim()
+    ? page.text
+    : ''
 }
 
 export function serializePdfText(pages: PdfPageExtractionResult[]): string {

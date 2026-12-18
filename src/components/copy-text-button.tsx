@@ -1,5 +1,6 @@
 import { Copy } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { PDF_EXTRACTION_MESSAGES } from '@/constants/pdf'
 import { copyText } from '@/helpers/copy-text'
 
 export function CopyTextButton({
@@ -58,7 +59,7 @@ export function CopyTextButton({
         )}
         {status === 'failed' && (
           <span className="text-red-700">
-            Clipboard access failed. Select the text and copy it manually.
+            {PDF_EXTRACTION_MESSAGES.COPY_FAILED}
           </span>
         )}
       </p>

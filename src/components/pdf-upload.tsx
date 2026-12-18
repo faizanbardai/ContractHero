@@ -1,31 +1,19 @@
 'use client'
 
 import { FileText, ShieldCheck, Upload } from 'lucide-react'
-import { PDF_EXTRACTION_MESSAGES } from '@/constants/pdf'
+import { PDF_ACCEPT, PDF_PROCESSING_STATUS } from '@/constants/pdf'
 import { formatFileSize } from '@/helpers/format-file-size'
-import { getPdfExtractionSummary } from '@/helpers/get-pdf-extraction-summary'
-import type { PdfExtractionResult } from '@/types/pdf'
 import { PdfExtractionResults } from './pdf-extraction-results'
+import { PdfProcessingStatus } from './pdf-processing-status'
 import { usePdfUpload } from './use-pdf-upload'
-
-function extractionMessage(result: PdfExtractionResult | null) {
-  if (!result) return PDF_EXTRACTION_MESSAGES.READING
-  return (
-    getPdfExtractionSummary(result).message || PDF_EXTRACTION_MESSAGES.COMPLETED
-  )
-}
 
 export function PdfUpload() {
   const {
-    accept,
-    error,
-    extraction,
-    file,
-    pageCount,
-    validating,
+    state,
     dragActive,
     inputRef,
     uploadAreaRef,
+    focusUploadArea,
     openPicker,
     handleInputChange,
     handleKeyDown,
@@ -34,14 +22,18 @@ export function PdfUpload() {
     handleDragLeave,
     handleDrop,
     handleRemove,
+    handleCancel,
+    handleRetry,
   } = usePdfUpload()
+  const file = state.status === PDF_PROCESSING_STATUS.IDLE ? null : state.file
+  const pageCount = 'pageCount' in state ? state.pageCount : null
 
   return (
     <div className="w-full text-left">
       <input
         ref={inputRef}
         type="file"
-        accept={accept}
+        accept={PDF_ACCEPT}
         className="sr-only"
         aria-label="Choose a PDF file"
         onChange={handleInputChange}
@@ -84,7 +76,8 @@ export function PdfUpload() {
               </p>
               <p className="mt-1 text-sm text-slate-500">
                 {formatFileSize(file.size)}
-                {pageCount !== null ? ` · ${pageCount} page(s)` : ''}
+                {pageCount !== null &&
+                  ` · ${pageCount} ${pageCount === 1 ? 'page' : 'pages'}`}
               </p>
             </div>
             <div className="flex shrink-0 gap-2">
@@ -132,25 +125,17 @@ export function PdfUpload() {
             >
               Browse files
             </button>
-            <p className="mt-4 text-xs text-slate-500">
-              {validating
-                ? 'Checking your PDF in this browser…'
-                : 'Supported format: PDF'}
-            </p>
+            <p className="mt-4 text-xs text-slate-500">Supported format: PDF</p>
           </>
         )}
       </div>
 
-      <p
-        className={
-          extraction
-            ? 'sr-only'
-            : `mt-3 min-h-5 text-sm ${error ? 'text-red-600' : 'text-slate-600'}`
-        }
-        role="status"
-      >
-        {error || (file && extractionMessage(extraction))}
-      </p>
+      <PdfProcessingStatus
+        state={state}
+        onCancel={handleCancel}
+        onRetry={handleRetry}
+        restoreFocus={focusUploadArea}
+      />
       <p className="mt-1 flex items-center justify-center gap-2 text-xs leading-5 text-slate-500 sm:justify-start">
         <ShieldCheck
           className="size-4 shrink-0 text-emerald-600"
@@ -161,13 +146,10 @@ export function PdfUpload() {
         a server.
       </p>
 
-      {file && pageCount !== null && extraction && (
+      {(state.status === PDF_PROCESSING_STATUS.COMPLETED ||
+        state.status === PDF_PROCESSING_STATUS.PARTIALLY_COMPLETED) && (
         <div className="mt-6 sm:mt-8">
-          <PdfExtractionResults
-            fileName={file.name}
-            pageCount={pageCount}
-            result={extraction}
-          />
+          <PdfExtractionResults fileName={state.file.name} result={state} />
         </div>
       )}
     </div>
