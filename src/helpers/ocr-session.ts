@@ -67,7 +67,12 @@ export async function createOcrSession(signal: AbortSignal) {
           reject(new Error('OCR job failed'))
           break
         case 'progress':
-          if (data.data.status === 'recognizing text' && !signal.aborted) {
+          if (
+            data.data.status === 'recognizing text' &&
+            data.data.progress >= 0 &&
+            data.data.progress <= 1 &&
+            !signal.aborted
+          ) {
             onProgress?.(data.data.progress)
           }
           break
@@ -110,10 +115,12 @@ export async function createOcrSession(signal: AbortSignal) {
         image: Uint8Array<ArrayBuffer>
         dpi: number
       }>,
-      onProgress: (progress: number) => void,
+      onProgress: (progress?: number) => void,
     ) {
       throwIfUnavailable()
       const { image, dpi } = await prepareImage()
+      throwIfUnavailable()
+      onProgress()
       try {
         const { text, confidence } = await runJob<
           Pick<Page, 'text' | 'confidence'>

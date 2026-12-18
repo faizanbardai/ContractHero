@@ -1,10 +1,11 @@
-import { useCallback } from 'react'
+import { useCallback, type Ref, type RefObject } from 'react'
 import {
   PDF_EXTRACTION_MESSAGES,
   PDF_EXTRACTION_STAGE,
   PDF_PROCESSING_ERRORS,
   PDF_PROCESSING_STATUS,
 } from '@/constants/pdf'
+import { PdfProcessingProgress } from '@/features/pdf/components/pdf-processing-progress'
 import type { PdfProcessingState } from '@/types/pdf'
 
 function getStatusMessage(state: PdfProcessingState): string {
@@ -13,15 +14,26 @@ function getStatusMessage(state: PdfProcessingState): string {
       return ''
     case PDF_PROCESSING_STATUS.VALIDATING:
       return 'Validating PDF…'
-    case PDF_PROCESSING_STATUS.EXTRACTING:
-      switch (state.stage) {
-        case PDF_EXTRACTION_STAGE.EMBEDDED:
-          return 'Extracting embedded text…'
-        case PDF_EXTRACTION_STAGE.OCR:
-          return 'Recognizing text with OCR…'
-        case PDF_EXTRACTION_STAGE.COMPLETE:
-          return 'Finishing extraction…'
+    case PDF_PROCESSING_STATUS.EXTRACTING: {
+      if (state.stage === PDF_EXTRACTION_STAGE.COMPLETE) {
+        return 'Finishing extraction…'
       }
+
+      // Announce the first OCR page's milestones once per document.
+      if (!state.completedPages.some((page) => page.method === 'ocr')) {
+        const pageNumber = state.completedPages.length + 1
+        switch (state.stage) {
+          case PDF_EXTRACTION_STAGE.OCR_INITIALIZING:
+            return `Initializing OCR for page ${pageNumber}…`
+          case PDF_EXTRACTION_STAGE.OCR_PREPARING:
+            return `Preparing page ${pageNumber} for OCR…`
+          case PDF_EXTRACTION_STAGE.OCR_RECOGNIZING:
+            return `Recognizing text with OCR on page ${pageNumber}…`
+        }
+      }
+
+      return 'Extracting text from PDF…'
+    }
     case PDF_PROCESSING_STATUS.COMPLETED:
       return state.hasText
         ? 'Extraction complete.'
@@ -39,11 +51,15 @@ function getStatusMessage(state: PdfProcessingState): string {
 
 export function PdfProcessingStatus({
   state,
+  actionButtonRef,
+  progressRef,
   onCancel,
   onRetry,
   restoreFocus,
 }: {
   state: PdfProcessingState
+  actionButtonRef: RefObject<HTMLButtonElement | null>
+  progressRef: Ref<HTMLElement>
   onCancel: () => void
   onRetry: () => void
   restoreFocus: () => void
@@ -60,11 +76,13 @@ export function PdfProcessingStatus({
   const actionRef = useCallback(
     (button: HTMLButtonElement | null) => {
       if (!button) return
+      actionButtonRef.current = button
       return () => {
+        actionButtonRef.current = null
         if (button === document.activeElement) restoreFocus()
       }
     },
-    [restoreFocus],
+    [actionButtonRef, restoreFocus],
   )
 
   return (
@@ -95,23 +113,7 @@ export function PdfProcessingStatus({
         />
       )}
       {extracting && (
-        <div className="mt-2">
-          <progress
-            aria-label="Overall PDF processing progress"
-            max={state.pageCount}
-            value={state.processedPages}
-            aria-valuetext={`${state.processedPages} of ${state.pageCount} pages processed`}
-            className="block h-2 w-full accent-blue-600"
-          />
-          <p className="mt-1 text-xs text-slate-600 tabular-nums">
-            {state.processedPages < state.pageCount &&
-              `Working on page ${state.processedPages + 1} of ${state.pageCount} · `}
-            {state.processedPages} of {state.pageCount} pages processed overall
-            {state.stage === PDF_EXTRACTION_STAGE.OCR &&
-              state.ocrProgress !== undefined &&
-              ` · OCR ${Math.round(state.ocrProgress * 100)}% complete on this page`}
-          </p>
-        </div>
+        <PdfProcessingProgress ref={progressRef} progress={state} />
       )}
     </div>
   )

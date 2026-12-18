@@ -2,8 +2,8 @@
 
 import { FileText, ShieldCheck, Upload } from 'lucide-react'
 import { PDF_ACCEPT, PDF_PROCESSING_STATUS } from '@/constants/pdf'
+import { PdfExtractionResults } from '@/features/pdf/components/pdf-extraction-results'
 import { formatFileSize } from '@/helpers/format-file-size'
-import { PdfExtractionResults } from './pdf-extraction-results'
 import { PdfProcessingStatus } from './pdf-processing-status'
 import { usePdfUpload } from './use-pdf-upload'
 
@@ -13,6 +13,9 @@ export function PdfUpload() {
     dragActive,
     inputRef,
     uploadAreaRef,
+    actionButtonRef,
+    resultsHeadingRef,
+    progressRef,
     focusUploadArea,
     openPicker,
     handleInputChange,
@@ -132,6 +135,8 @@ export function PdfUpload() {
 
       <PdfProcessingStatus
         state={state}
+        actionButtonRef={actionButtonRef}
+        progressRef={progressRef}
         onCancel={handleCancel}
         onRetry={handleRetry}
         restoreFocus={focusUploadArea}
@@ -148,7 +153,11 @@ export function PdfUpload() {
 
       {'pages' in state && (
         <div className="mt-6 sm:mt-8">
-          <PdfExtractionResults fileName={state.file.name} result={state} />
+          <PdfExtractionResults
+            fileName={state.file.name}
+            result={state}
+            headingRef={resultsHeadingRef}
+          />
         </div>
       )}
     </div>

@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useLayoutEffect,
   useRef,
   useState,
   type ChangeEvent,
@@ -11,10 +12,32 @@ import { usePdfProcessing } from './use-pdf-processing'
 export function usePdfUpload() {
   const inputRef = useRef<HTMLInputElement>(null)
   const uploadAreaRef = useRef<HTMLDivElement>(null)
+  const actionButtonRef = useRef<HTMLButtonElement>(null)
+  const resultsHeadingRef = useRef<HTMLHeadingElement>(null)
+  const progressHadFocus = useRef(false)
   const dragDepth = useRef(0)
   const [dragActive, setDragActive] = useState(false)
   const { state, start, cancel, retry, reset } = usePdfProcessing()
   const focusUploadArea = useCallback(() => uploadAreaRef.current?.focus(), [])
+
+  const progressRef = useCallback((section: HTMLElement | null) => {
+    if (!section) return
+    return () => {
+      progressHadFocus.current = section.contains(document.activeElement)
+    }
+  }, [])
+
+  useLayoutEffect(() => {
+    if (!progressHadFocus.current) return
+    progressHadFocus.current = false
+    if (document.activeElement !== document.body) return
+
+    const target =
+      resultsHeadingRef.current ??
+      actionButtonRef.current ??
+      uploadAreaRef.current
+    target?.focus()
+  }, [state.status])
 
   function restoreUploadFocus() {
     const uploadArea = uploadAreaRef.current
@@ -96,6 +119,9 @@ export function usePdfUpload() {
     dragActive,
     inputRef,
     uploadAreaRef,
+    actionButtonRef,
+    resultsHeadingRef,
+    progressRef,
     focusUploadArea,
     openPicker,
     handleInputChange,

@@ -14,7 +14,9 @@ export const PDF_PROCESSING_STATUS = {
 
 export const PDF_EXTRACTION_STAGE = {
   EMBEDDED: 'embedded',
-  OCR: 'ocr',
+  OCR_INITIALIZING: 'ocr-initializing',
+  OCR_PREPARING: 'ocr-preparing',
+  OCR_RECOGNIZING: 'ocr-recognizing',
   COMPLETE: 'complete',
 } as const
 

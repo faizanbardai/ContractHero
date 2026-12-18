@@ -43,10 +43,15 @@ type PdfExtractionStage =
 
 export type PdfExtractionProgress = {
   pageCount: number
-  processedPages: number
+  completedPages: readonly PdfPageExtractionResult[]
 } & (
-  | { stage: Exclude<PdfExtractionStage, typeof PDF_EXTRACTION_STAGE.OCR> }
-  | { stage: typeof PDF_EXTRACTION_STAGE.OCR; ocrProgress?: number }
+  | {
+      stage: Exclude<
+        PdfExtractionStage,
+        typeof PDF_EXTRACTION_STAGE.OCR_RECOGNIZING
+      >
+    }
+  | { stage: typeof PDF_EXTRACTION_STAGE.OCR_RECOGNIZING; ocrPercent?: number }
 )
 
 export type PdfExtractionResult = {
