@@ -38,6 +38,9 @@ jobs:
       - name: Check formatting
         run: npm run format:check
 
+      - name: Check unused code and dependencies
+        run: npm run knip
+
       - name: Check TypeScript types
         run: npx tsc --noEmit
 
