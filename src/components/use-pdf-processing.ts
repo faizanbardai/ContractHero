@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { PDF_PROCESSING_STATUS } from '@/constants/pdf'
+import { PDF_EXTRACTION_STAGE, PDF_PROCESSING_STATUS } from '@/constants/pdf'
 import { processPdf } from '@/helpers/process-pdf'
 import type {
   PdfExtractionProgress,
@@ -41,7 +41,10 @@ export function usePdfProcessing() {
         if (signal.aborted) return
         const result = await processPdf(file, signal, (progress) => {
           if (signal.aborted) return
-          if (progress.processedPages === 0) {
+          if (
+            progress.processedPages === 0 &&
+            progress.stage === PDF_EXTRACTION_STAGE.EMBEDDED
+          ) {
             showProgress(progress)
             return
           }

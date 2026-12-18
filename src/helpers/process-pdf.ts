@@ -18,7 +18,7 @@ export async function processPdf(
     return await withPdfDocument(
       file,
       signal,
-      async (document, documentSignal) => {
+      async (document, documentSignal, browserWorker) => {
         const documentError = await validatePdfDocument(
           document,
           documentSignal,
@@ -27,20 +27,27 @@ export async function processPdf(
           return { status: PDF_PROCESSING_STATUS.FAILED, error: documentError }
         }
 
-        const pages = await extractPdfText(document, documentSignal, onProgress)
+        const pages = await extractPdfText(
+          document,
+          browserWorker,
+          documentSignal,
+          onProgress,
+        )
+        const extraction = { pageCount: document.numPages, pages }
         if (pages.every((page) => page.status === PDF_PAGE_STATUS.FAILED)) {
           return {
+            ...extraction,
             status: PDF_PROCESSING_STATUS.FAILED,
             error: 'ALL_PAGES_FAILED',
+            hasText: false,
           }
         }
 
         return {
+          ...extraction,
           status: pages.some((page) => page.status === PDF_PAGE_STATUS.FAILED)
             ? PDF_PROCESSING_STATUS.PARTIALLY_COMPLETED
             : PDF_PROCESSING_STATUS.COMPLETED,
-          pageCount: document.numPages,
-          pages,
           hasText: pages.some(
             (page) => page.status === PDF_PAGE_STATUS.EXTRACTED,
           ),

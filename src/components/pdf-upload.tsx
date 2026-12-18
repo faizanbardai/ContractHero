@@ -146,8 +146,7 @@ export function PdfUpload() {
         a server.
       </p>
 
-      {(state.status === PDF_PROCESSING_STATUS.COMPLETED ||
-        state.status === PDF_PROCESSING_STATUS.PARTIALLY_COMPLETED) && (
+      {'pages' in state && (
         <div className="mt-6 sm:mt-8">
           <PdfExtractionResults fileName={state.file.name} result={state} />
         </div>

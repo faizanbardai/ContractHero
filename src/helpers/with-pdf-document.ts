@@ -1,5 +1,6 @@
 import type { PDFDocumentProxy, PDFWorker } from 'pdfjs-dist'
 import type { PDFDocumentLoadingTask } from 'pdfjs-dist/types/src/display/api'
+import { OCR_CONFIG } from '@/constants/ocr'
 import { readPdfBytes } from './read-pdf-bytes'
 
 const WORKER_SHUTDOWN_TIMEOUT_MS = 1000
@@ -62,7 +63,11 @@ async function destroyLoadingTask(
 export async function withPdfDocument<T>(
   file: File,
   signal: AbortSignal,
-  process: (document: PDFDocumentProxy, signal: AbortSignal) => Promise<T>,
+  process: (
+    document: PDFDocumentProxy,
+    signal: AbortSignal,
+    browserWorker: Worker,
+  ) => Promise<T>,
 ): Promise<T> {
   const data = await readPdfBytes(file, signal)
   signal.throwIfAborted()
@@ -113,6 +118,11 @@ export async function withPdfDocument<T>(
         data,
         worker,
         cMapUrl: '/pdfjs/cmaps/',
+        iccUrl: '/pdfjs/iccs/',
+        standardFontDataUrl: '/pdfjs/standard_fonts/',
+        wasmUrl: '/pdfjs/wasm/',
+        maxImageSize: OCR_CONFIG.maxSourceImagePixels,
+        canvasMaxAreaInBytes: OCR_CONFIG.maxCanvasPixels * 4,
         disableWorkerRendering: true,
         stopAtErrors: true,
         verbosity,
@@ -123,7 +133,10 @@ export async function withPdfDocument<T>(
       documentSignal.throwIfAborted()
       throw documentLoadError(error)
     }
-    return await Promise.race([process(document, documentSignal), interrupted])
+    return await Promise.race([
+      process(document, documentSignal, browserWorker),
+      interrupted,
+    ])
   } finally {
     try {
       if (loadingTask) {
