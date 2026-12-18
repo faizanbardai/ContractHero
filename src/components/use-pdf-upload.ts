@@ -1,7 +1,6 @@
 'use client'
 
 import {
-  useCallback,
   useEffect,
   useRef,
   useState,
@@ -16,6 +15,7 @@ import type { PdfExtractionResult } from '@/types/pdf'
 
 export function usePdfUpload() {
   const inputRef = useRef<HTMLInputElement>(null)
+  const uploadAreaRef = useRef<HTMLDivElement>(null)
   const dragDepth = useRef(0)
   const activeRequest = useRef<AbortController | null>(null)
   const [selectedPdf, setSelectedPdf] = useState<{
@@ -29,8 +29,21 @@ export function usePdfUpload() {
 
   useEffect(() => () => activeRequest.current?.abort(), [])
 
-  const chooseFile = useCallback(async (nextFile?: File) => {
+  function restoreUploadFocus() {
+    const uploadArea = uploadAreaRef.current
+    const focusedElement = document.activeElement
+    if (
+      focusedElement === document.body ||
+      focusedElement === inputRef.current ||
+      uploadArea?.contains(focusedElement)
+    ) {
+      uploadArea?.focus()
+    }
+  }
+
+  async function chooseFile(nextFile?: File) {
     if (!nextFile) return
+    restoreUploadFocus()
     activeRequest.current?.abort()
     const request = new AbortController()
     activeRequest.current = request
@@ -56,7 +69,7 @@ export function usePdfUpload() {
     setSelectedPdf({ file: nextFile, pageCount: validation.pageCount })
     const result = await extractPdfText(nextFile, request.signal)
     if (!request.signal.aborted) setExtraction(result)
-  }, [])
+  }
 
   function openPicker() {
     inputRef.current?.click()
@@ -100,6 +113,7 @@ export function usePdfUpload() {
   }
 
   function handleRemove() {
+    restoreUploadFocus()
     activeRequest.current?.abort()
     activeRequest.current = null
     setSelectedPdf(null)
@@ -118,6 +132,7 @@ export function usePdfUpload() {
     validating,
     dragActive,
     inputRef,
+    uploadAreaRef,
     openPicker,
     handleInputChange,
     handleKeyDown,

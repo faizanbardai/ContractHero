@@ -27,6 +27,8 @@ export const PDF_EXTRACTION_MESSAGES = {
   DOCUMENT_FAILED: 'We could not read text from this PDF.',
   ALL_PAGES_FAILED: 'We could not read text from any page.',
   SOME_PAGES_FAILED: 'We could not read text from some pages.',
+  NO_TEXT_ON_READABLE_PAGES:
+    'No extractable text was found on the pages we could read.',
   NO_TEXT: 'This PDF contains no extractable text.',
-  EXTRACTED: 'Embedded text extracted.',
+  COMPLETED: 'PDF extraction results are ready.',
 } as const
