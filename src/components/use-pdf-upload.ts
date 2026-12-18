@@ -8,8 +8,8 @@ import {
   type DragEvent,
   type KeyboardEvent,
 } from 'react'
-import { PDF_ACCEPT } from '@/constants/pdf'
-import { PDF_VALIDATION_MESSAGES, validatePdf } from '@/helpers/validate-pdf'
+import { PDF_ACCEPT, PDF_VALIDATION_MESSAGES } from '@/constants/pdf'
+import { validatePdf } from '@/helpers/validate-pdf'
 
 export function usePdfUpload() {
   const inputRef = useRef<HTMLInputElement>(null)

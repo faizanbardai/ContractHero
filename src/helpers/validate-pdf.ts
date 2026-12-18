@@ -3,17 +3,6 @@
 import { PDF_VALIDATION_RULES } from '@/constants/pdf'
 import type { PdfValidationError, PdfValidationResult } from '@/types/pdf'
 
-export const PDF_VALIDATION_MESSAGES: Record<PdfValidationError, string> = {
-  INVALID_EXTENSION: 'This file must have a .pdf extension.',
-  INVALID_MIME_TYPE: 'This file is not identified as a PDF.',
-  INVALID_SIGNATURE: 'This file does not have a valid PDF signature.',
-  FILE_TOO_LARGE: `This PDF exceeds the ${PDF_VALIDATION_RULES.maxFileSize / (1024 * 1024)} MB file size limit.`,
-  TOO_MANY_PAGES: `This PDF has more than ${PDF_VALIDATION_RULES.maxPageCount} pages.`,
-  CORRUPTED_PDF: 'This PDF is damaged or cannot be read.',
-  PASSWORD_PROTECTED: 'Encrypted or password-protected PDFs are not supported.',
-  UNKNOWN_ERROR: 'We could not validate this PDF. Please try another file.',
-}
-
 function invalid(error: PdfValidationError): PdfValidationResult {
   return { valid: false, error }
 }
