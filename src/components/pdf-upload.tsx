@@ -9,6 +9,8 @@ export function PdfUpload() {
     accept,
     error,
     file,
+    pageCount,
+    validating,
     dragActive,
     inputRef,
     openPicker,
@@ -68,6 +70,7 @@ export function PdfUpload() {
               </p>
               <p className="mt-1 text-sm text-slate-500">
                 {formatFileSize(file.size)}
+                {pageCount !== null ? ` · ${pageCount} page(s)` : ''}
               </p>
             </div>
             <div className="flex shrink-0 gap-2">
@@ -115,7 +118,11 @@ export function PdfUpload() {
             >
               Browse files
             </button>
-            <p className="mt-4 text-xs text-slate-500">Supported format: PDF</p>
+            <p className="mt-4 text-xs text-slate-500">
+              {validating
+                ? 'Checking your PDF in this browser…'
+                : 'Supported format: PDF'}
+            </p>
           </>
         )}
       </div>

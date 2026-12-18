@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  useCallback,
   useRef,
   useState,
   type ChangeEvent,
@@ -8,24 +9,43 @@ import {
   type KeyboardEvent,
 } from 'react'
 import { PDF_ACCEPT } from '@/constants/pdf'
-import { isPdf } from '@/helpers/is-pdf'
+import { PDF_VALIDATION_MESSAGES, validatePdf } from '@/helpers/validate-pdf'
 
 export function usePdfUpload() {
   const inputRef = useRef<HTMLInputElement>(null)
   const dragDepth = useRef(0)
-  const [file, setFile] = useState<File | null>(null)
+  const validationId = useRef(0)
+  const [selectedPdf, setSelectedPdf] = useState<{
+    file: File
+    pageCount: number
+  } | null>(null)
+  const [validating, setValidating] = useState(false)
   const [dragActive, setDragActive] = useState(false)
   const [error, setError] = useState('')
 
-  function chooseFile(nextFile?: File) {
-    setError('')
+  const chooseFile = useCallback(async (nextFile?: File) => {
     if (!nextFile) return
-    if (!isPdf(nextFile)) {
-      setError('Please choose a PDF file.')
-      return
+    const requestId = ++validationId.current
+    setError('')
+    setSelectedPdf(null)
+    setValidating(true)
+
+    try {
+      const result = await validatePdf(nextFile)
+      if (requestId !== validationId.current) return
+      if (!result.valid) {
+        setError(PDF_VALIDATION_MESSAGES[result.error])
+        return
+      }
+      setSelectedPdf({ file: nextFile, pageCount: result.pageCount })
+    } catch {
+      if (requestId === validationId.current) {
+        setError(PDF_VALIDATION_MESSAGES.UNKNOWN_ERROR)
+      }
+    } finally {
+      if (requestId === validationId.current) setValidating(false)
     }
-    setFile(nextFile)
-  }
+  }, [])
 
   function openPicker() {
     inputRef.current?.click()
@@ -69,7 +89,9 @@ export function usePdfUpload() {
   }
 
   function handleRemove() {
-    setFile(null)
+    validationId.current += 1
+    setSelectedPdf(null)
+    setValidating(false)
     setError('')
     if (inputRef.current) inputRef.current.value = ''
   }
@@ -77,7 +99,9 @@ export function usePdfUpload() {
   return {
     accept: PDF_ACCEPT,
     error,
-    file,
+    file: selectedPdf?.file ?? null,
+    pageCount: selectedPdf?.pageCount ?? null,
+    validating,
     dragActive,
     inputRef,
     openPicker,
