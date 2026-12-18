@@ -1,10 +1,12 @@
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist'
 import type { TextContent } from 'pdfjs-dist/types/src/display/api'
-import { PDF_PAGE_STATUS } from '@/constants/pdf'
+import { PDF_EXTRACTION_STAGE, PDF_PAGE_STATUS } from '@/constants/pdf'
 import type {
   PdfExtractionProgress,
   PdfPageExtractionResult,
 } from '@/types/pdf'
+import { createOcrSession } from './ocr-session'
+import { renderPdfPageImage } from './render-pdf-page-image'
 
 const meaningfulText = new RegExp(
   '[^\\s\\p{Cc}\\p{Default_Ignorable_Code_Point}]',
@@ -87,40 +89,103 @@ async function extractPage(
   document: PDFDocumentProxy,
   pageNumber: number,
   signal: AbortSignal,
+  recognizePage: (page: PDFPageProxy) => Promise<{
+    text: string
+    confidence?: number
+  }>,
 ): Promise<PdfPageExtractionResult> {
+  let method: 'embedded' | 'ocr' = 'embedded'
   try {
     const page = await document.getPage(pageNumber)
     try {
       signal.throwIfAborted()
-      const text = await readPageText(page, signal)
-      return text
-        ? { pageNumber, status: PDF_PAGE_STATUS.EXTRACTED, text }
-        : { pageNumber, status: PDF_PAGE_STATUS.NO_TEXT, text: '' }
+      const embeddedText = await readPageText(page, signal).catch(() => {
+        signal.throwIfAborted()
+        return ''
+      })
+      if (embeddedText) {
+        return {
+          pageNumber,
+          status: PDF_PAGE_STATUS.EXTRACTED,
+          method,
+          text: embeddedText,
+        }
+      }
+
+      method = 'ocr'
+      const recognized = await recognizePage(page)
+      const text = recognized.text.replace(/\r\n?/g, '\n').trim()
+      return meaningfulText.test(text)
+        ? {
+            pageNumber,
+            status: PDF_PAGE_STATUS.EXTRACTED,
+            method,
+            text,
+            ocrConfidence: recognized.confidence,
+          }
+        : { pageNumber, status: PDF_PAGE_STATUS.NO_TEXT, method, text: '' }
     } finally {
       page.cleanup()
     }
   } catch {
     signal.throwIfAborted()
-    return { pageNumber, status: PDF_PAGE_STATUS.FAILED }
+    return { pageNumber, status: PDF_PAGE_STATUS.FAILED, method }
   }
 }
 
-/** Extracts embedded text from a validated document, one page at a time. */
+/** Extracts text from a validated document, falling back to OCR page by page. */
 export async function extractPdfText(
   document: PDFDocumentProxy,
+  browserWorker: Worker,
   signal: AbortSignal,
   onProgress: (progress: PdfExtractionProgress) => void,
 ): Promise<PdfPageExtractionResult[]> {
   const pages: PdfPageExtractionResult[] = []
   const pageCount = document.numPages
-  signal.throwIfAborted()
-  onProgress({ pageCount, processedPages: 0 })
+  let ocrSession: ReturnType<typeof createOcrSession> | undefined
 
-  for (let pageNumber = 1; pageNumber <= pageCount; pageNumber++) {
+  try {
+    for (let pageNumber = 1; pageNumber <= pageCount; pageNumber++) {
+      signal.throwIfAborted()
+      const progress = { pageCount, processedPages: pages.length }
+      onProgress({ ...progress, stage: PDF_EXTRACTION_STAGE.EMBEDDED })
+      const result = await extractPage(
+        document,
+        pageNumber,
+        signal,
+        async (page) => {
+          onProgress({ ...progress, stage: PDF_EXTRACTION_STAGE.OCR })
+          const ocr = await (ocrSession ??= createOcrSession(signal))
+          return ocr.recognize(
+            async () => {
+              const { png, dpi } = await renderPdfPageImage(
+                page,
+                browserWorker,
+                signal,
+              )
+              return { image: new Uint8Array(await png.arrayBuffer()), dpi }
+            },
+            (ocrProgress) => {
+              onProgress({
+                ...progress,
+                stage: PDF_EXTRACTION_STAGE.OCR,
+                ocrProgress,
+              })
+            },
+          )
+        },
+      )
+      pages.push(result)
+    }
     signal.throwIfAborted()
-    pages.push(await extractPage(document, pageNumber, signal))
-    signal.throwIfAborted()
-    onProgress({ pageCount, processedPages: pageNumber })
+    onProgress({
+      pageCount,
+      processedPages: pages.length,
+      stage: PDF_EXTRACTION_STAGE.COMPLETE,
+    })
+    return pages
+  } finally {
+    const ocr = await ocrSession?.catch(() => undefined)
+    ocr?.dispose()
   }
-  return pages
 }

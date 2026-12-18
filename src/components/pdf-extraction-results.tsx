@@ -17,10 +17,7 @@ export function PdfExtractionResults({
   const headingId = useId()
   const { pages, pageCount } = result
   const completed = result.status === PDF_PROCESSING_STATUS.COMPLETED
-  const text = useMemo(
-    () => (completed ? serializePdfText(pages) : ''),
-    [completed, pages],
-  )
+  const text = useMemo(() => serializePdfText(pages), [pages])
   const [downloadStatus, setDownloadStatus] = useState<
     'idle' | 'requested' | 'failed'
   >('idle')
@@ -64,7 +61,7 @@ export function PdfExtractionResults({
         )}
       </div>
 
-      {completed && (
+      {(completed || Boolean(text)) && (
         <>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <CopyTextButton label="Copy all" text={text} />
@@ -98,7 +95,7 @@ export function PdfExtractionResults({
         <ol role="list" className="mt-4 space-y-3">
           {pages.map((page) => (
             <li key={page.pageNumber}>
-              <PdfPageResult page={page} canCopy={completed} />
+              <PdfPageResult page={page} />
             </li>
           ))}
         </ol>

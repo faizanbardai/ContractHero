@@ -3,13 +3,7 @@ import { getPdfPageText } from '@/helpers/pdf-text-export'
 import type { PdfPageExtractionResult } from '@/types/pdf'
 import { CopyTextButton } from './copy-text-button'
 
-export function PdfPageResult({
-  page,
-  canCopy,
-}: {
-  page: PdfPageExtractionResult
-  canCopy: boolean
-}) {
+export function PdfPageResult({ page }: { page: PdfPageExtractionResult }) {
   const text = getPdfPageText(page)
 
   return (
@@ -18,7 +12,7 @@ export function PdfPageResult({
         <h3 className="text-base font-semibold text-neutral-950">
           Page {page.pageNumber}
         </h3>
-        {canCopy && text && (
+        {text && (
           <CopyTextButton
             label="Copy page"
             accessibleLabel={`Copy page ${page.pageNumber}`}

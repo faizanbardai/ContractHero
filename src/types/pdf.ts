@@ -1,4 +1,8 @@
-import type { PDF_PAGE_STATUS, PDF_PROCESSING_STATUS } from '@/constants/pdf'
+import type {
+  PDF_EXTRACTION_STAGE,
+  PDF_PAGE_STATUS,
+  PDF_PROCESSING_STATUS,
+} from '@/constants/pdf'
 
 export type PdfValidationError =
   | 'INVALID_EXTENSION'
@@ -17,31 +21,57 @@ export type PdfProcessingError =
   | 'PROCESSING_FAILED'
 
 export type PdfPageExtractionResult =
-  | {
+  | ({
       pageNumber: number
       status: typeof PDF_PAGE_STATUS.EXTRACTED
       text: string
+    } & ({ method: 'embedded' } | { method: 'ocr'; ocrConfidence?: number }))
+  | {
+      pageNumber: number
+      status: typeof PDF_PAGE_STATUS.NO_TEXT
+      text: ''
+      method: 'ocr'
     }
-  | { pageNumber: number; status: typeof PDF_PAGE_STATUS.NO_TEXT; text: '' }
-  | { pageNumber: number; status: typeof PDF_PAGE_STATUS.FAILED }
+  | {
+      pageNumber: number
+      status: typeof PDF_PAGE_STATUS.FAILED
+      method: 'embedded' | 'ocr'
+    }
+
+type PdfExtractionStage =
+  (typeof PDF_EXTRACTION_STAGE)[keyof typeof PDF_EXTRACTION_STAGE]
 
 export type PdfExtractionProgress = {
   pageCount: number
   processedPages: number
-}
+} & (
+  | { stage: Exclude<PdfExtractionStage, typeof PDF_EXTRACTION_STAGE.OCR> }
+  | { stage: typeof PDF_EXTRACTION_STAGE.OCR; ocrProgress?: number }
+)
 
 export type PdfExtractionResult = {
-  status:
-    | typeof PDF_PROCESSING_STATUS.COMPLETED
-    | typeof PDF_PROCESSING_STATUS.PARTIALLY_COMPLETED
   pageCount: number
   pages: PdfPageExtractionResult[]
-  hasText: boolean
-}
+} & (
+  | {
+      status:
+        | typeof PDF_PROCESSING_STATUS.COMPLETED
+        | typeof PDF_PROCESSING_STATUS.PARTIALLY_COMPLETED
+      hasText: boolean
+    }
+  | {
+      status: typeof PDF_PROCESSING_STATUS.FAILED
+      error: 'ALL_PAGES_FAILED'
+      hasText: false
+    }
+)
 
 export type PdfProcessingResult =
   | PdfExtractionResult
-  | { status: typeof PDF_PROCESSING_STATUS.FAILED; error: PdfProcessingError }
+  | {
+      status: typeof PDF_PROCESSING_STATUS.FAILED
+      error: Exclude<PdfProcessingError, 'ALL_PAGES_FAILED'>
+    }
 
 export type PdfRequest = {
   file: File

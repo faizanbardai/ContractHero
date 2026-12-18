@@ -77,7 +77,8 @@ web_modules/
 # Next.js build output
 .next
 out
-/public/pdfjs/cmaps/
+/public/pdfjs/
+/public/ocr/
 
 # Nuxt.js build / generate output
 .nuxt

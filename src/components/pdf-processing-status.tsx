@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import {
   PDF_EXTRACTION_MESSAGES,
+  PDF_EXTRACTION_STAGE,
   PDF_PROCESSING_ERRORS,
   PDF_PROCESSING_STATUS,
 } from '@/constants/pdf'
@@ -13,7 +14,14 @@ function getStatusMessage(state: PdfProcessingState): string {
     case PDF_PROCESSING_STATUS.VALIDATING:
       return 'Validating PDF…'
     case PDF_PROCESSING_STATUS.EXTRACTING:
-      return 'Extracting text…'
+      switch (state.stage) {
+        case PDF_EXTRACTION_STAGE.EMBEDDED:
+          return 'Extracting embedded text…'
+        case PDF_EXTRACTION_STAGE.OCR:
+          return 'Recognizing text with OCR…'
+        case PDF_EXTRACTION_STAGE.COMPLETE:
+          return 'Finishing extraction…'
+      }
     case PDF_PROCESSING_STATUS.COMPLETED:
       return state.hasText
         ? 'Extraction complete.'
@@ -89,7 +97,7 @@ export function PdfProcessingStatus({
       {extracting && (
         <div className="mt-2">
           <progress
-            aria-label="PDF text extraction"
+            aria-label="Overall PDF processing progress"
             max={state.pageCount}
             value={state.processedPages}
             aria-valuetext={`${state.processedPages} of ${state.pageCount} pages processed`}
@@ -97,8 +105,11 @@ export function PdfProcessingStatus({
           />
           <p className="mt-1 text-xs text-slate-600 tabular-nums">
             {state.processedPages < state.pageCount &&
-              `Page ${state.processedPages + 1} of ${state.pageCount} · `}
-            {state.processedPages} of {state.pageCount} pages processed
+              `Working on page ${state.processedPages + 1} of ${state.pageCount} · `}
+            {state.processedPages} of {state.pageCount} pages processed overall
+            {state.stage === PDF_EXTRACTION_STAGE.OCR &&
+              state.ocrProgress !== undefined &&
+              ` · OCR ${Math.round(state.ocrProgress * 100)}% complete on this page`}
           </p>
         </div>
       )}

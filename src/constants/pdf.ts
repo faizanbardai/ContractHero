@@ -12,6 +12,12 @@ export const PDF_PROCESSING_STATUS = {
   CANCELLED: 'cancelled',
 } as const
 
+export const PDF_EXTRACTION_STAGE = {
+  EMBEDDED: 'embedded',
+  OCR: 'ocr',
+  COMPLETE: 'complete',
+} as const
+
 export const PDF_PAGE_STATUS = {
   EXTRACTED: 'extracted',
   NO_TEXT: 'no-text',
