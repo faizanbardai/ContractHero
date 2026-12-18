@@ -147,15 +147,26 @@ export async function extractPdfText(
   try {
     for (let pageNumber = 1; pageNumber <= pageCount; pageNumber++) {
       signal.throwIfAborted()
-      const progress = { pageCount, processedPages: pages.length }
+      const progress = { pageCount, completedPages: pages.slice() }
       onProgress({ ...progress, stage: PDF_EXTRACTION_STAGE.EMBEDDED })
       const result = await extractPage(
         document,
         pageNumber,
         signal,
         async (page) => {
-          onProgress({ ...progress, stage: PDF_EXTRACTION_STAGE.OCR })
-          const ocr = await (ocrSession ??= createOcrSession(signal))
+          if (!ocrSession) {
+            onProgress({
+              ...progress,
+              stage: PDF_EXTRACTION_STAGE.OCR_INITIALIZING,
+            })
+            ocrSession = createOcrSession(signal)
+          }
+          const ocr = await ocrSession
+          onProgress({
+            ...progress,
+            stage: PDF_EXTRACTION_STAGE.OCR_PREPARING,
+          })
+          let previousPercent: number | undefined
           return ocr.recognize(
             async () => {
               const { png, dpi } = await renderPdfPageImage(
@@ -165,11 +176,16 @@ export async function extractPdfText(
               )
               return { image: new Uint8Array(await png.arrayBuffer()), dpi }
             },
-            (ocrProgress) => {
+            (fraction) => {
+              const ocrPercent =
+                fraction === undefined ? undefined : Math.round(fraction * 100)
+              if (ocrPercent !== undefined && ocrPercent === previousPercent)
+                return
+              previousPercent = ocrPercent
               onProgress({
                 ...progress,
-                stage: PDF_EXTRACTION_STAGE.OCR,
-                ocrProgress,
+                stage: PDF_EXTRACTION_STAGE.OCR_RECOGNIZING,
+                ocrPercent,
               })
             },
           )
@@ -180,7 +196,7 @@ export async function extractPdfText(
     signal.throwIfAborted()
     onProgress({
       pageCount,
-      processedPages: pages.length,
+      completedPages: pages,
       stage: PDF_EXTRACTION_STAGE.COMPLETE,
     })
     return pages

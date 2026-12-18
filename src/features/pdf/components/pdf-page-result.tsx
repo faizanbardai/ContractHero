@@ -1,17 +1,28 @@
+import { CopyTextButton } from '@/components/copy-text-button'
 import { PDF_EXTRACTION_MESSAGES, PDF_PAGE_STATUS } from '@/constants/pdf'
 import { getPdfPageText } from '@/helpers/pdf-text-export'
 import type { PdfPageExtractionResult } from '@/types/pdf'
-import { CopyTextButton } from './copy-text-button'
+import { getPageExtractionCategory } from '../utils/get-extraction-statistics'
+import { PdfExtractionStatusBadge } from './pdf-extraction-status-badge'
 
 export function PdfPageResult({ page }: { page: PdfPageExtractionResult }) {
   const text = getPdfPageText(page)
+  const confidence =
+    page.status === PDF_PAGE_STATUS.EXTRACTED && page.method === 'ocr'
+      ? page.ocrConfidence
+      : undefined
 
   return (
     <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
       <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-2 bg-neutral-50 px-3 py-1 sm:px-4">
-        <h3 className="text-base font-semibold text-neutral-950">
-          Page {page.pageNumber}
-        </h3>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <h3 className="text-base font-semibold text-neutral-950">
+            Page {page.pageNumber}
+          </h3>
+          <PdfExtractionStatusBadge
+            indicator={getPageExtractionCategory(page)}
+          />
+        </div>
         {text && (
           <CopyTextButton
             label="Copy page"
@@ -22,6 +33,17 @@ export function PdfPageResult({ page }: { page: PdfPageExtractionResult }) {
         )}
       </div>
       <div className="px-3 py-3 sm:px-4 sm:py-4">
+        {confidence !== undefined && confidence >= 0 && confidence <= 100 && (
+          <details className="mb-3 text-xs leading-5 text-slate-600">
+            <summary className="w-fit cursor-pointer rounded-sm font-medium text-violet-800 focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none">
+              OCR confidence estimate {Math.round(confidence)}%
+            </summary>
+            <p className="mt-1">
+              This score reflects how confident Tesseract.js is in the text it
+              recognized. The text may still contain errors.
+            </p>
+          </details>
+        )}
         {text ? (
           <div
             dir="auto"

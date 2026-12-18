@@ -1,21 +1,24 @@
 import { CircleCheck, Download, FileText } from 'lucide-react'
-import { useId, useMemo, useState } from 'react'
+import { useId, useMemo, useState, type Ref } from 'react'
+import { CopyTextButton } from '@/components/copy-text-button'
 import { PDF_EXTRACTION_MESSAGES, PDF_PROCESSING_STATUS } from '@/constants/pdf'
 import { downloadTextFile } from '@/helpers/download-text-file'
 import { getPdfTextFileName, serializePdfText } from '@/helpers/pdf-text-export'
 import type { PdfExtractionResult } from '@/types/pdf'
-import { CopyTextButton } from './copy-text-button'
+import { PdfExtractionSummary } from './pdf-extraction-summary'
 import { PdfPageResult } from './pdf-page-result'
 
 export function PdfExtractionResults({
   fileName,
   result,
+  headingRef,
 }: {
   fileName: string
   result: PdfExtractionResult
+  headingRef: Ref<HTMLHeadingElement>
 }) {
   const headingId = useId()
-  const { pages, pageCount } = result
+  const { pages } = result
   const completed = result.status === PDF_PROCESSING_STATUS.COMPLETED
   const text = useMemo(() => serializePdfText(pages), [pages])
   const [downloadStatus, setDownloadStatus] = useState<
@@ -43,15 +46,14 @@ export function PdfExtractionResults({
         />
         <div className="min-w-0 flex-1">
           <h2
+            ref={headingRef}
             id={headingId}
             dir="auto"
-            className="text-start text-lg leading-snug font-semibold wrap-anywhere text-neutral-950"
+            tabIndex={-1}
+            className="rounded-sm text-start text-lg leading-snug font-semibold wrap-anywhere text-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
           >
             {fileName}
           </h2>
-          <p className="mt-0.5 text-sm text-neutral-600">
-            {pageCount} {pageCount === 1 ? 'page' : 'pages'}
-          </p>
         </div>
         {completed && (
           <CircleCheck
@@ -60,6 +62,8 @@ export function PdfExtractionResults({
           />
         )}
       </div>
+
+      <PdfExtractionSummary pages={pages} />
 
       {(completed || Boolean(text)) && (
         <>

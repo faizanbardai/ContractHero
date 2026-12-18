@@ -24,8 +24,10 @@ export function usePdfProcessing() {
 
     // Keep ownership until cleanup finishes, even after the UI resets.
     const done = (previous?.done ?? Promise.resolve()).then(async () => {
-      let frame: number | null = null
-      let latestProgress: PdfExtractionProgress
+      const pending: {
+        frame?: number
+        progress?: PdfExtractionProgress
+      } = {}
 
       function showProgress(progress: PdfExtractionProgress) {
         if (!signal.aborted) {
@@ -42,17 +44,17 @@ export function usePdfProcessing() {
         const result = await processPdf(file, signal, (progress) => {
           if (signal.aborted) return
           if (
-            progress.processedPages === 0 &&
+            progress.completedPages.length === 0 &&
             progress.stage === PDF_EXTRACTION_STAGE.EMBEDDED
           ) {
             showProgress(progress)
             return
           }
 
-          latestProgress = progress
-          frame ??= requestAnimationFrame(() => {
-            frame = null
-            showProgress(latestProgress)
+          pending.progress = progress
+          pending.frame ??= requestAnimationFrame(() => {
+            pending.frame = undefined
+            if (pending.progress) showProgress(pending.progress)
           })
         })
         if (!signal.aborted) setState({ file, ...result })
@@ -65,7 +67,7 @@ export function usePdfProcessing() {
           })
         }
       } finally {
-        if (frame !== null) cancelAnimationFrame(frame)
+        if (pending.frame !== undefined) cancelAnimationFrame(pending.frame)
         if (active.current?.controller === controller) active.current = null
       }
     })
