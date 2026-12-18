@@ -1,13 +1,32 @@
 'use client'
 
 import { FileText, ShieldCheck, Upload } from 'lucide-react'
+import { PDF_EXTRACTION_MESSAGES } from '@/constants/pdf'
 import { formatFileSize } from '@/helpers/format-file-size'
+import type { PdfExtractionResult } from '@/types/pdf'
 import { usePdfUpload } from './use-pdf-upload'
+
+function extractionMessage(result: PdfExtractionResult | null) {
+  if (!result) return PDF_EXTRACTION_MESSAGES.READING
+  if (result.status === 'failed') return PDF_EXTRACTION_MESSAGES.DOCUMENT_FAILED
+
+  if (result.pages.every((page) => page.status === 'failed')) {
+    return PDF_EXTRACTION_MESSAGES.ALL_PAGES_FAILED
+  }
+  if (result.pages.some((page) => page.status === 'failed')) {
+    return PDF_EXTRACTION_MESSAGES.SOME_PAGES_FAILED
+  }
+  if (result.pages.every((page) => page.status === 'no-text')) {
+    return PDF_EXTRACTION_MESSAGES.NO_TEXT
+  }
+  return PDF_EXTRACTION_MESSAGES.EXTRACTED
+}
 
 export function PdfUpload() {
   const {
     accept,
     error,
+    extraction,
     file,
     pageCount,
     validating,
@@ -128,11 +147,11 @@ export function PdfUpload() {
       </div>
 
       <p
-        className="mt-3 min-h-5 text-sm text-red-600"
+        className={`mt-3 min-h-5 text-sm ${error || extraction?.status === 'failed' ? 'text-red-600' : 'text-slate-600'}`}
         role="status"
         aria-live="polite"
       >
-        {error}
+        {error || (file && extractionMessage(extraction))}
       </p>
       <p className="mt-1 flex items-center justify-center gap-2 text-xs leading-5 text-slate-500 sm:justify-start">
         <ShieldCheck

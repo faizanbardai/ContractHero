@@ -21,3 +21,12 @@ export const PDF_VALIDATION_MESSAGES: Record<PdfValidationError, string> = {
   PASSWORD_PROTECTED: 'Encrypted or password-protected PDFs are not supported.',
   UNKNOWN_ERROR: 'We could not validate this PDF. Please try another file.',
 }
+
+export const PDF_EXTRACTION_MESSAGES = {
+  READING: 'Reading embedded text…',
+  DOCUMENT_FAILED: 'We could not read text from this PDF.',
+  ALL_PAGES_FAILED: 'We could not read text from any page.',
+  SOME_PAGES_FAILED: 'We could not read text from some pages.',
+  NO_TEXT: 'This PDF contains no extractable text.',
+  EXTRACTED: 'Embedded text extracted.',
+} as const

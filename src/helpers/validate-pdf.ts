@@ -2,13 +2,17 @@
 
 import { PDF_VALIDATION_RULES } from '@/constants/pdf'
 import type { PdfValidationError, PdfValidationResult } from '@/types/pdf'
+import { withPdfDocument } from './with-pdf-document'
 
 function invalid(error: PdfValidationError): PdfValidationResult {
   return { valid: false, error }
 }
 
 /** Validates a PDF locally in the browser without sending its contents anywhere. */
-export async function validatePdf(file: File): Promise<PdfValidationResult> {
+export async function validatePdf(
+  file: File,
+  signal?: AbortSignal,
+): Promise<PdfValidationResult> {
   if (!file.name.toLowerCase().endsWith(PDF_VALIDATION_RULES.extension)) {
     return invalid('INVALID_EXTENSION')
   }
@@ -28,46 +32,26 @@ export async function validatePdf(file: File): Promise<PdfValidationResult> {
       return invalid('INVALID_SIGNATURE')
     }
 
-    const pdfjs = await import('pdfjs-dist')
-    pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-      'pdfjs-dist/build/pdf.worker.min.mjs',
-      import.meta.url,
-    ).toString()
+    return await withPdfDocument(
+      file,
+      async (document) => {
+        const pageCount = document.numPages
+        if (pageCount > PDF_VALIDATION_RULES.maxPageCount) {
+          return invalid('TOO_MANY_PAGES')
+        }
 
-    const data = new Uint8Array(await file.arrayBuffer())
-    const loadingTask = pdfjs.getDocument({ data })
-    let rejectPassword!: (reason: Error) => void
-    const passwordRequired = new Promise<never>((_, reject) => {
-      rejectPassword = reject
-    })
-    loadingTask.onPassword = () => {
-      const error = new Error('Password required')
-      error.name = 'PasswordException'
-      rejectPassword(error)
-    }
+        const { info } = await document.getMetadata()
+        if (
+          'EncryptFilterName' in info &&
+          typeof info.EncryptFilterName === 'string'
+        ) {
+          return invalid('PASSWORD_PROTECTED')
+        }
 
-    try {
-      const document = await Promise.race([
-        loadingTask.promise,
-        passwordRequired,
-      ])
-      const pageCount = document.numPages
-      if (pageCount > PDF_VALIDATION_RULES.maxPageCount) {
-        return invalid('TOO_MANY_PAGES')
-      }
-
-      const { info } = await document.getMetadata()
-      if (
-        'EncryptFilterName' in info &&
-        typeof info.EncryptFilterName === 'string'
-      ) {
-        return invalid('PASSWORD_PROTECTED')
-      }
-
-      return { valid: true, pageCount, fileSize: file.size }
-    } finally {
-      await loadingTask.destroy().catch(() => undefined)
-    }
+        return { valid: true, pageCount, fileSize: file.size }
+      },
+      { signal },
+    )
   } catch (error) {
     if (typeof error === 'object' && error !== null && 'name' in error) {
       if (error.name === 'PasswordException')
