@@ -1,24 +1,25 @@
 'use client'
 
 import { FileText, ShieldCheck, Upload } from 'lucide-react'
+import { PDF_EXTRACTION_MESSAGES } from '@/constants/pdf'
 import { formatFileSize } from '@/helpers/format-file-size'
 import type { PdfExtractionResult } from '@/types/pdf'
 import { usePdfUpload } from './use-pdf-upload'
 
 function extractionMessage(result: PdfExtractionResult | null) {
-  if (!result) return 'Reading embedded text…'
-  if (result.status === 'failed') return 'We could not read text from this PDF.'
+  if (!result) return PDF_EXTRACTION_MESSAGES.READING
+  if (result.status === 'failed') return PDF_EXTRACTION_MESSAGES.DOCUMENT_FAILED
 
   if (result.pages.every((page) => page.status === 'failed')) {
-    return 'We could not read text from any page.'
+    return PDF_EXTRACTION_MESSAGES.ALL_PAGES_FAILED
   }
   if (result.pages.some((page) => page.status === 'failed')) {
-    return 'We could not read text from some pages.'
+    return PDF_EXTRACTION_MESSAGES.SOME_PAGES_FAILED
   }
   if (result.pages.every((page) => page.status === 'no-text')) {
-    return 'This PDF contains no extractable text.'
+    return PDF_EXTRACTION_MESSAGES.NO_TEXT
   }
-  return 'Embedded text extracted.'
+  return PDF_EXTRACTION_MESSAGES.EXTRACTED
 }
 
 export function PdfUpload() {
