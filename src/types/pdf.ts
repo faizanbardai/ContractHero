@@ -20,3 +20,9 @@ export type PdfPageExtractionResult =
 export type PdfExtractionResult =
   | { status: 'completed'; pages: PdfPageExtractionResult[] }
   | { status: 'failed' }
+
+export type PdfExtractionResultsProps = {
+  fileName: string
+  pageCount: number
+  result: PdfExtractionResult
+}

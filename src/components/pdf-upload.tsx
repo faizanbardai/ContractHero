@@ -3,23 +3,16 @@
 import { FileText, ShieldCheck, Upload } from 'lucide-react'
 import { PDF_EXTRACTION_MESSAGES } from '@/constants/pdf'
 import { formatFileSize } from '@/helpers/format-file-size'
+import { getPdfExtractionSummary } from '@/helpers/get-pdf-extraction-summary'
 import type { PdfExtractionResult } from '@/types/pdf'
+import { PdfExtractionResults } from './pdf-extraction-results'
 import { usePdfUpload } from './use-pdf-upload'
 
 function extractionMessage(result: PdfExtractionResult | null) {
   if (!result) return PDF_EXTRACTION_MESSAGES.READING
-  if (result.status === 'failed') return PDF_EXTRACTION_MESSAGES.DOCUMENT_FAILED
-
-  if (result.pages.every((page) => page.status === 'failed')) {
-    return PDF_EXTRACTION_MESSAGES.ALL_PAGES_FAILED
-  }
-  if (result.pages.some((page) => page.status === 'failed')) {
-    return PDF_EXTRACTION_MESSAGES.SOME_PAGES_FAILED
-  }
-  if (result.pages.every((page) => page.status === 'no-text')) {
-    return PDF_EXTRACTION_MESSAGES.NO_TEXT
-  }
-  return PDF_EXTRACTION_MESSAGES.EXTRACTED
+  return (
+    getPdfExtractionSummary(result).message || PDF_EXTRACTION_MESSAGES.COMPLETED
+  )
 }
 
 export function PdfUpload() {
@@ -32,6 +25,7 @@ export function PdfUpload() {
     validating,
     dragActive,
     inputRef,
+    uploadAreaRef,
     openPicker,
     handleInputChange,
     handleKeyDown,
@@ -54,6 +48,7 @@ export function PdfUpload() {
       />
 
       <div
+        ref={uploadAreaRef}
         role="group"
         tabIndex={0}
         aria-label={
@@ -147,9 +142,12 @@ export function PdfUpload() {
       </div>
 
       <p
-        className={`mt-3 min-h-5 text-sm ${error || extraction?.status === 'failed' ? 'text-red-600' : 'text-slate-600'}`}
+        className={
+          extraction
+            ? 'sr-only'
+            : `mt-3 min-h-5 text-sm ${error ? 'text-red-600' : 'text-slate-600'}`
+        }
         role="status"
-        aria-live="polite"
       >
         {error || (file && extractionMessage(extraction))}
       </p>
@@ -162,6 +160,16 @@ export function PdfUpload() {
         File selection stays in this browser. This interface does not send it to
         a server.
       </p>
+
+      {file && pageCount !== null && extraction && (
+        <div className="mt-6 border-t border-slate-200 pt-6 sm:mt-8 sm:pt-8">
+          <PdfExtractionResults
+            fileName={file.name}
+            pageCount={pageCount}
+            result={extraction}
+          />
+        </div>
+      )}
     </div>
   )
 }
