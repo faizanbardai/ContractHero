@@ -162,7 +162,7 @@ export function PdfUpload() {
       </p>
 
       {file && pageCount !== null && extraction && (
-        <div className="mt-6 border-t border-slate-200 pt-6 sm:mt-8 sm:pt-8">
+        <div className="mt-6 sm:mt-8">
           <PdfExtractionResults
             fileName={file.name}
             pageCount={pageCount}

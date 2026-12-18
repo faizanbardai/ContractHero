@@ -1,0 +1,22 @@
+import type { PdfPageExtractionResult } from '@/types/pdf'
+
+export function getPdfPageText(page: PdfPageExtractionResult): string {
+  return page.status === 'extracted' && page.text.trim() ? page.text : ''
+}
+
+export function serializePdfText(pages: PdfPageExtractionResult[]): string {
+  const orderedPages = [...pages].sort((a, b) => a.pageNumber - b.pageNumber)
+  const sections: string[] = []
+
+  for (const page of orderedPages) {
+    const text = getPdfPageText(page)
+    if (text) sections.push(`--- Page ${page.pageNumber} ---\n\n${text}`)
+  }
+
+  return sections.join('\n\n')
+}
+
+export function getPdfTextFileName(pdfFileName: string): string {
+  const baseName = pdfFileName.replace(/\.pdf$/i, '')
+  return `${baseName || 'extracted-text'}.txt`
+}

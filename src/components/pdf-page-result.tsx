@@ -1,24 +1,38 @@
+import { getPdfPageText } from '@/helpers/pdf-text-export'
 import type { PdfPageExtractionResult } from '@/types/pdf'
+import { CopyTextButton } from './copy-text-button'
 
 export function PdfPageResult({ page }: { page: PdfPageExtractionResult }) {
+  const text = getPdfPageText(page)
+
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-      <h3 className="border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-900 sm:px-5">
-        Page {page.pageNumber}
-      </h3>
-      <div className="px-4 py-4 sm:px-5">
-        {page.status === 'extracted' ? (
+    <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
+      <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-2 bg-neutral-50 px-3 py-1 sm:px-4">
+        <h3 className="text-base font-semibold text-neutral-950">
+          Page {page.pageNumber}
+        </h3>
+        {text && (
+          <CopyTextButton
+            label="Copy page"
+            accessibleLabel={`Copy page ${page.pageNumber}`}
+            text={text}
+            variant="ghost"
+          />
+        )}
+      </div>
+      <div className="px-3 py-3 sm:px-4 sm:py-4">
+        {text ? (
           <div
             dir="auto"
-            className="text-start text-sm leading-6 wrap-anywhere whitespace-break-spaces text-slate-800 sm:text-base"
+            className="text-start text-sm leading-relaxed wrap-anywhere whitespace-break-spaces text-neutral-900 sm:text-base"
           >
-            {page.text}
+            {text}
           </div>
         ) : (
-          <p className="text-sm leading-6 text-slate-700">
-            {page.status === 'no-text'
-              ? 'This page has no extractable text.'
-              : 'We could not extract text from this page.'}
+          <p className="text-sm leading-6 text-neutral-700">
+            {page.status === 'failed'
+              ? 'We could not extract text from this page.'
+              : 'This page has no extractable text.'}
           </p>
         )}
       </div>
