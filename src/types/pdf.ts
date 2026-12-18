@@ -11,3 +11,12 @@ export type PdfValidationError =
 export type PdfValidationResult =
   | { valid: true; pageCount: number; fileSize: number }
   | { valid: false; error: PdfValidationError }
+
+export type PdfPageExtractionResult =
+  | { pageNumber: number; status: 'extracted'; text: string }
+  | { pageNumber: number; status: 'no-text'; text: '' }
+  | { pageNumber: number; status: 'failed' }
+
+export type PdfExtractionResult =
+  | { status: 'completed'; pages: PdfPageExtractionResult[] }
+  | { status: 'failed' }

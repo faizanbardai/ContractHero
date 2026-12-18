@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useEffect,
   useRef,
   useState,
   type ChangeEvent,
@@ -9,42 +10,52 @@ import {
   type KeyboardEvent,
 } from 'react'
 import { PDF_ACCEPT, PDF_VALIDATION_MESSAGES } from '@/constants/pdf'
+import { extractPdfText } from '@/helpers/extract-pdf-text'
 import { validatePdf } from '@/helpers/validate-pdf'
+import type { PdfExtractionResult } from '@/types/pdf'
 
 export function usePdfUpload() {
   const inputRef = useRef<HTMLInputElement>(null)
   const dragDepth = useRef(0)
-  const validationId = useRef(0)
+  const activeRequest = useRef<AbortController | null>(null)
   const [selectedPdf, setSelectedPdf] = useState<{
     file: File
     pageCount: number
   } | null>(null)
+  const [extraction, setExtraction] = useState<PdfExtractionResult | null>(null)
   const [validating, setValidating] = useState(false)
   const [dragActive, setDragActive] = useState(false)
   const [error, setError] = useState('')
 
+  useEffect(() => () => activeRequest.current?.abort(), [])
+
   const chooseFile = useCallback(async (nextFile?: File) => {
     if (!nextFile) return
-    const requestId = ++validationId.current
+    activeRequest.current?.abort()
+    const request = new AbortController()
+    activeRequest.current = request
     setError('')
     setSelectedPdf(null)
+    setExtraction(null)
     setValidating(true)
 
-    try {
-      const result = await validatePdf(nextFile)
-      if (requestId !== validationId.current) return
-      if (!result.valid) {
-        setError(PDF_VALIDATION_MESSAGES[result.error])
-        return
-      }
-      setSelectedPdf({ file: nextFile, pageCount: result.pageCount })
-    } catch {
-      if (requestId === validationId.current) {
-        setError(PDF_VALIDATION_MESSAGES.UNKNOWN_ERROR)
-      }
-    } finally {
-      if (requestId === validationId.current) setValidating(false)
+    const validation = await validatePdf(nextFile, request.signal).catch(
+      () =>
+        ({
+          valid: false,
+          error: 'UNKNOWN_ERROR',
+        }) as const,
+    )
+    if (request.signal.aborted) return
+    setValidating(false)
+    if (!validation.valid) {
+      setError(PDF_VALIDATION_MESSAGES[validation.error])
+      return
     }
+
+    setSelectedPdf({ file: nextFile, pageCount: validation.pageCount })
+    const result = await extractPdfText(nextFile, request.signal)
+    if (!request.signal.aborted) setExtraction(result)
   }, [])
 
   function openPicker() {
@@ -89,8 +100,10 @@ export function usePdfUpload() {
   }
 
   function handleRemove() {
-    validationId.current += 1
+    activeRequest.current?.abort()
+    activeRequest.current = null
     setSelectedPdf(null)
+    setExtraction(null)
     setValidating(false)
     setError('')
     if (inputRef.current) inputRef.current.value = ''
@@ -99,6 +112,7 @@ export function usePdfUpload() {
   return {
     accept: PDF_ACCEPT,
     error,
+    extraction,
     file: selectedPdf?.file ?? null,
     pageCount: selectedPdf?.pageCount ?? null,
     validating,

@@ -2,12 +2,30 @@
 
 import { FileText, ShieldCheck, Upload } from 'lucide-react'
 import { formatFileSize } from '@/helpers/format-file-size'
+import type { PdfExtractionResult } from '@/types/pdf'
 import { usePdfUpload } from './use-pdf-upload'
+
+function extractionMessage(result: PdfExtractionResult | null) {
+  if (!result) return 'Reading embedded text…'
+  if (result.status === 'failed') return 'We could not read text from this PDF.'
+
+  if (result.pages.every((page) => page.status === 'failed')) {
+    return 'We could not read text from any page.'
+  }
+  if (result.pages.some((page) => page.status === 'failed')) {
+    return 'We could not read text from some pages.'
+  }
+  if (result.pages.every((page) => page.status === 'no-text')) {
+    return 'This PDF contains no extractable text.'
+  }
+  return 'Embedded text extracted.'
+}
 
 export function PdfUpload() {
   const {
     accept,
     error,
+    extraction,
     file,
     pageCount,
     validating,
@@ -128,11 +146,11 @@ export function PdfUpload() {
       </div>
 
       <p
-        className="mt-3 min-h-5 text-sm text-red-600"
+        className={`mt-3 min-h-5 text-sm ${error || extraction?.status === 'failed' ? 'text-red-600' : 'text-slate-600'}`}
         role="status"
         aria-live="polite"
       >
-        {error}
+        {error || (file && extractionMessage(extraction))}
       </p>
       <p className="mt-1 flex items-center justify-center gap-2 text-xs leading-5 text-slate-500 sm:justify-start">
         <ShieldCheck
