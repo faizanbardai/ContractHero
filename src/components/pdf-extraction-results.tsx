@@ -1,6 +1,10 @@
-import { useId } from 'react'
+import { CircleCheck, Download, FileText } from 'lucide-react'
+import { useId, useMemo, useState } from 'react'
+import { downloadTextFile } from '@/helpers/download-text-file'
 import { getPdfExtractionSummary } from '@/helpers/get-pdf-extraction-summary'
+import { getPdfTextFileName, serializePdfText } from '@/helpers/pdf-text-export'
 import type { PdfExtractionResultsProps } from '@/types/pdf'
+import { CopyTextButton } from './copy-text-button'
 import { PdfPageResult } from './pdf-page-result'
 
 export function PdfExtractionResults({
@@ -9,47 +13,86 @@ export function PdfExtractionResults({
   result,
 }: PdfExtractionResultsProps) {
   const headingId = useId()
-  const { pages, counts, message } = getPdfExtractionSummary(result)
+  const { pages, message } = getPdfExtractionSummary(result)
+  const text = useMemo(() => serializePdfText(pages), [pages])
+  const [downloadStatus, setDownloadStatus] = useState<
+    'idle' | 'requested' | 'failed'
+  >('idle')
 
-  const stats = [{ label: 'Total pages', value: pageCount }]
-  if (result.status === 'completed') {
-    stats.push(
-      { label: 'Pages with text', value: counts.extracted },
-      { label: 'Pages without text', value: counts['no-text'] },
-    )
-    if (counts.failed) {
-      stats.push({ label: 'Failed pages', value: counts.failed })
+  function handleDownload() {
+    try {
+      downloadTextFile(text, getPdfTextFileName(fileName))
+      setDownloadStatus('requested')
+    } catch {
+      setDownloadStatus('failed')
     }
   }
 
   return (
-    <section aria-labelledby={headingId}>
-      <h2 id={headingId} className="text-xl font-bold text-slate-900">
-        Extraction results
-      </h2>
-      <p dir="auto" className="mt-1 text-start wrap-anywhere text-slate-700">
-        {fileName}
+    <section
+      aria-labelledby={headingId}
+      className="rounded-2xl border border-neutral-200 bg-white p-3 sm:p-5"
+    >
+      <div className="flex items-center gap-2.5 sm:gap-3">
+        <FileText
+          className="size-6 shrink-0 text-neutral-900"
+          aria-hidden="true"
+        />
+        <div className="min-w-0 flex-1">
+          <h2
+            id={headingId}
+            dir="auto"
+            className="text-start text-lg leading-snug font-semibold wrap-anywhere text-neutral-950"
+          >
+            {fileName}
+          </h2>
+          <p className="mt-0.5 text-sm text-neutral-600">
+            {pageCount} {pageCount === 1 ? 'page' : 'pages'}
+            {!message && ' · Extraction complete'}
+          </p>
+        </div>
+        {!message && (
+          <CircleCheck
+            className="size-6 shrink-0 fill-green-800 text-white"
+            aria-hidden="true"
+          />
+        )}
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <CopyTextButton label="Copy all" text={text} />
+        <button
+          type="button"
+          onClick={handleDownload}
+          disabled={!text}
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold text-neutral-900 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none enabled:hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <Download className="size-4 shrink-0" aria-hidden="true" />
+          Download TXT
+        </button>
+      </div>
+      <p role="status" className="text-sm not-empty:mt-2">
+        {downloadStatus === 'requested' && (
+          <span className="text-neutral-700">
+            If the TXT file doesn&apos;t appear, use Copy all to copy the
+            extracted text.
+          </span>
+        )}
+        {downloadStatus === 'failed' && (
+          <span className="text-red-700">
+            Could not start the TXT download. Try again or use Copy all.
+          </span>
+        )}
       </p>
 
-      <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(7rem,1fr))]">
-        {stats.map(({ label, value }) => (
-          <div key={label} className="rounded-lg bg-slate-100 px-3 py-2.5">
-            <dt className="text-sm text-slate-600">{label}</dt>
-            <dd className="mt-1 text-lg font-semibold text-slate-900 tabular-nums">
-              {value}
-            </dd>
-          </div>
-        ))}
-      </dl>
-
       {message && (
-        <p className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-700">
+        <p className="mt-4 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2.5 text-sm text-neutral-700">
           {message}
         </p>
       )}
 
       {pages.length > 0 && (
-        <ol role="list" className="mt-5 space-y-4 sm:mt-6">
+        <ol role="list" className="mt-4 space-y-3">
           {pages.map((page) => (
             <li key={page.pageNumber}>
               <PdfPageResult page={page} />
