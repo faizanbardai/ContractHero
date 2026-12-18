@@ -1,33 +1,20 @@
-'use client'
-
 import {
-  useEffect,
+  useCallback,
   useRef,
   useState,
   type ChangeEvent,
   type DragEvent,
   type KeyboardEvent,
 } from 'react'
-import { PDF_ACCEPT, PDF_VALIDATION_MESSAGES } from '@/constants/pdf'
-import { extractPdfText } from '@/helpers/extract-pdf-text'
-import { validatePdf } from '@/helpers/validate-pdf'
-import type { PdfExtractionResult } from '@/types/pdf'
+import { usePdfProcessing } from './use-pdf-processing'
 
 export function usePdfUpload() {
   const inputRef = useRef<HTMLInputElement>(null)
   const uploadAreaRef = useRef<HTMLDivElement>(null)
   const dragDepth = useRef(0)
-  const activeRequest = useRef<AbortController | null>(null)
-  const [selectedPdf, setSelectedPdf] = useState<{
-    file: File
-    pageCount: number
-  } | null>(null)
-  const [extraction, setExtraction] = useState<PdfExtractionResult | null>(null)
-  const [validating, setValidating] = useState(false)
   const [dragActive, setDragActive] = useState(false)
-  const [error, setError] = useState('')
-
-  useEffect(() => () => activeRequest.current?.abort(), [])
+  const { state, start, cancel, retry, reset } = usePdfProcessing()
+  const focusUploadArea = useCallback(() => uploadAreaRef.current?.focus(), [])
 
   function restoreUploadFocus() {
     const uploadArea = uploadAreaRef.current
@@ -41,34 +28,10 @@ export function usePdfUpload() {
     }
   }
 
-  async function chooseFile(nextFile?: File) {
-    if (!nextFile) return
+  function chooseFile(file?: File) {
+    if (!file) return
     restoreUploadFocus()
-    activeRequest.current?.abort()
-    const request = new AbortController()
-    activeRequest.current = request
-    setError('')
-    setSelectedPdf(null)
-    setExtraction(null)
-    setValidating(true)
-
-    const validation = await validatePdf(nextFile, request.signal).catch(
-      () =>
-        ({
-          valid: false,
-          error: 'UNKNOWN_ERROR',
-        }) as const,
-    )
-    if (request.signal.aborted) return
-    setValidating(false)
-    if (!validation.valid) {
-      setError(PDF_VALIDATION_MESSAGES[validation.error])
-      return
-    }
-
-    setSelectedPdf({ file: nextFile, pageCount: validation.pageCount })
-    const result = await extractPdfText(nextFile, request.signal)
-    if (!request.signal.aborted) setExtraction(result)
+    start(file)
   }
 
   function openPicker() {
@@ -114,25 +77,26 @@ export function usePdfUpload() {
 
   function handleRemove() {
     restoreUploadFocus()
-    activeRequest.current?.abort()
-    activeRequest.current = null
-    setSelectedPdf(null)
-    setExtraction(null)
-    setValidating(false)
-    setError('')
+    reset()
     if (inputRef.current) inputRef.current.value = ''
   }
 
+  function handleCancel() {
+    focusUploadArea()
+    cancel()
+  }
+
+  function handleRetry() {
+    focusUploadArea()
+    retry()
+  }
+
   return {
-    accept: PDF_ACCEPT,
-    error,
-    extraction,
-    file: selectedPdf?.file ?? null,
-    pageCount: selectedPdf?.pageCount ?? null,
-    validating,
+    state,
     dragActive,
     inputRef,
     uploadAreaRef,
+    focusUploadArea,
     openPicker,
     handleInputChange,
     handleKeyDown,
@@ -141,5 +105,7 @@ export function usePdfUpload() {
     handleDragLeave,
     handleDrop,
     handleRemove,
+    handleCancel,
+    handleRetry,
   }
 }

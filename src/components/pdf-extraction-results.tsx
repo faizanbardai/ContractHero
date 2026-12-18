@@ -1,20 +1,26 @@
 import { CircleCheck, Download, FileText } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
+import { PDF_EXTRACTION_MESSAGES, PDF_PROCESSING_STATUS } from '@/constants/pdf'
 import { downloadTextFile } from '@/helpers/download-text-file'
-import { getPdfExtractionSummary } from '@/helpers/get-pdf-extraction-summary'
 import { getPdfTextFileName, serializePdfText } from '@/helpers/pdf-text-export'
-import type { PdfExtractionResultsProps } from '@/types/pdf'
+import type { PdfExtractionResult } from '@/types/pdf'
 import { CopyTextButton } from './copy-text-button'
 import { PdfPageResult } from './pdf-page-result'
 
 export function PdfExtractionResults({
   fileName,
-  pageCount,
   result,
-}: PdfExtractionResultsProps) {
+}: {
+  fileName: string
+  result: PdfExtractionResult
+}) {
   const headingId = useId()
-  const { pages, message } = getPdfExtractionSummary(result)
-  const text = useMemo(() => serializePdfText(pages), [pages])
+  const { pages, pageCount } = result
+  const completed = result.status === PDF_PROCESSING_STATUS.COMPLETED
+  const text = useMemo(
+    () => (completed ? serializePdfText(pages) : ''),
+    [completed, pages],
+  )
   const [downloadStatus, setDownloadStatus] = useState<
     'idle' | 'requested' | 'failed'
   >('idle')
@@ -48,10 +54,9 @@ export function PdfExtractionResults({
           </h2>
           <p className="mt-0.5 text-sm text-neutral-600">
             {pageCount} {pageCount === 1 ? 'page' : 'pages'}
-            {!message && ' · Extraction complete'}
           </p>
         </div>
-        {!message && (
+        {completed && (
           <CircleCheck
             className="size-6 shrink-0 fill-green-800 text-white"
             aria-hidden="true"
@@ -59,43 +64,41 @@ export function PdfExtractionResults({
         )}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <CopyTextButton label="Copy all" text={text} />
-        <button
-          type="button"
-          onClick={handleDownload}
-          disabled={!text}
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold text-neutral-900 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none enabled:hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <Download className="size-4 shrink-0" aria-hidden="true" />
-          Download TXT
-        </button>
-      </div>
-      <p role="status" className="text-sm not-empty:mt-2">
-        {downloadStatus === 'requested' && (
-          <span className="text-neutral-700">
-            If the TXT file doesn&apos;t appear, use Copy all to copy the
-            extracted text.
-          </span>
-        )}
-        {downloadStatus === 'failed' && (
-          <span className="text-red-700">
-            Could not start the TXT download. Try again or use Copy all.
-          </span>
-        )}
-      </p>
-
-      {message && (
-        <p className="mt-4 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2.5 text-sm text-neutral-700">
-          {message}
-        </p>
+      {completed && (
+        <>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <CopyTextButton label="Copy all" text={text} />
+            <button
+              type="button"
+              onClick={handleDownload}
+              disabled={!text}
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold text-neutral-900 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none enabled:hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Download className="size-4 shrink-0" aria-hidden="true" />
+              Download TXT
+            </button>
+          </div>
+          <p role="status" className="text-sm not-empty:mt-2">
+            {downloadStatus === 'requested' && (
+              <span className="text-neutral-700">
+                If the TXT file doesn&apos;t appear, use Copy all to copy the
+                extracted text.
+              </span>
+            )}
+            {downloadStatus === 'failed' && (
+              <span className="text-red-700">
+                {PDF_EXTRACTION_MESSAGES.DOWNLOAD_FAILED}
+              </span>
+            )}
+          </p>
+        </>
       )}
 
       {pages.length > 0 && (
         <ol role="list" className="mt-4 space-y-3">
           {pages.map((page) => (
             <li key={page.pageNumber}>
-              <PdfPageResult page={page} />
+              <PdfPageResult page={page} canCopy={completed} />
             </li>
           ))}
         </ol>

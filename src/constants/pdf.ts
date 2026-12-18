@@ -1,7 +1,22 @@
-import type { PdfValidationError } from '@/types/pdf'
+import type { PdfProcessingError } from '@/types/pdf'
 
 const PDF_MIME_TYPE = 'application/pdf'
 export const PDF_ACCEPT = `.pdf,${PDF_MIME_TYPE}`
+export const PDF_PROCESSING_STATUS = {
+  IDLE: 'idle',
+  VALIDATING: 'validating',
+  EXTRACTING: 'extracting',
+  COMPLETED: 'completed',
+  PARTIALLY_COMPLETED: 'partially-completed',
+  FAILED: 'failed',
+  CANCELLED: 'cancelled',
+} as const
+
+export const PDF_PAGE_STATUS = {
+  EXTRACTED: 'extracted',
+  NO_TEXT: 'no-text',
+  FAILED: 'failed',
+} as const
 
 export const PDF_VALIDATION_RULES = {
   extension: '.pdf',
@@ -11,24 +26,34 @@ export const PDF_VALIDATION_RULES = {
   maxPageCount: 200,
 } as const
 
-export const PDF_VALIDATION_MESSAGES: Record<PdfValidationError, string> = {
-  INVALID_EXTENSION: 'This file must have a .pdf extension.',
-  INVALID_MIME_TYPE: 'This file is not identified as a PDF.',
-  INVALID_SIGNATURE: 'This file does not have a valid PDF signature.',
-  FILE_TOO_LARGE: `This PDF exceeds the ${PDF_VALIDATION_RULES.maxFileSize / (1024 * 1024)} MB file size limit.`,
-  TOO_MANY_PAGES: `This PDF has more than ${PDF_VALIDATION_RULES.maxPageCount} pages.`,
-  CORRUPTED_PDF: 'This PDF is damaged or cannot be read.',
-  PASSWORD_PROTECTED: 'Encrypted or password-protected PDFs are not supported.',
-  UNKNOWN_ERROR: 'We could not validate this PDF. Please try another file.',
+export const PDF_PROCESSING_ERRORS: Record<PdfProcessingError, string> = {
+  INVALID_EXTENSION: 'Choose a file with a .pdf extension.',
+  INVALID_MIME_TYPE: 'This file is not identified as a PDF. Choose a PDF file.',
+  INVALID_SIGNATURE:
+    'This file does not have a valid PDF signature. Choose another PDF.',
+  FILE_TOO_LARGE: `Choose a PDF that is ${PDF_VALIDATION_RULES.maxFileSize / (1024 * 1024)} MB or smaller.`,
+  TOO_MANY_PAGES: `Choose a PDF with ${PDF_VALIDATION_RULES.maxPageCount} pages or fewer.`,
+  CORRUPTED_PDF:
+    'This PDF appears to be damaged. Try another copy of the file.',
+  PASSWORD_PROTECTED: 'Choose an unlocked copy of this PDF.',
+  WORKER_FAILED: 'The browser could not run the PDF reader. Try again.',
+  DOCUMENT_FAILED:
+    'We could not open this PDF. Try again or choose another copy.',
+  ALL_PAGES_FAILED:
+    'We could not extract text from any page. Try again or choose another copy.',
+  PROCESSING_FAILED:
+    'Something went wrong while processing this PDF. Try again or choose another file.',
 }
 
 export const PDF_EXTRACTION_MESSAGES = {
-  READING: 'Reading embedded text…',
-  DOCUMENT_FAILED: 'We could not read text from this PDF.',
-  ALL_PAGES_FAILED: 'We could not read text from any page.',
-  SOME_PAGES_FAILED: 'We could not read text from some pages.',
+  SOME_PAGES_FAILED:
+    'Some pages could not be read. You can review the available text below or retry.',
   NO_TEXT_ON_READABLE_PAGES:
-    'No extractable text was found on the pages we could read.',
+    'Some pages could not be read. The readable pages contain no extractable text. Try again.',
   NO_TEXT: 'This PDF contains no extractable text.',
-  COMPLETED: 'PDF extraction results are ready.',
+  PAGE_FAILED: 'We could not extract text from this page.',
+  COPY_FAILED:
+    'Could not copy the text. Try again or select and copy it manually.',
+  DOWNLOAD_FAILED:
+    'Could not start the TXT download. Try again or use Copy all.',
 } as const
