@@ -8,9 +8,13 @@ import {
   type Ref,
 } from 'react'
 import { CopyTextButton } from '@/components/copy-text-button'
-import { PDF_EXTRACTION_MESSAGES, PDF_PROCESSING_STATUS } from '@/constants/pdf'
+import { PDF_PROCESSING_STATUS } from '@/constants/pdf'
 import { downloadTextFile } from '@/helpers/download-text-file'
-import { getPdfTextFileName, serializePdfText } from '@/helpers/pdf-text-export'
+import {
+  getPdfPageText,
+  getPdfTextFileName,
+  serializePdfText,
+} from '@/helpers/pdf-text-export'
 import type { PdfExtractionResult } from '@/types/pdf'
 import { PdfPageResult } from './pdf-page-result'
 import { PdfPagination } from './pdf-pagination'
@@ -32,6 +36,8 @@ export function PdfExtractionResults({
   const paginationRef = useRef<HTMLElement>(null)
   const { pages } = result
   const page = pages[pageIndex]
+  const singlePage = result.pageCount === 1
+  const copyLabel = singlePage ? 'Copy text' : 'Copy all'
   const pageNumbers = useMemo(
     () => pages.map(({ pageNumber }) => pageNumber),
     [pages],
@@ -84,7 +90,10 @@ export function PdfExtractionResults({
         </h2>
         {(completed || Boolean(text)) && (
           <>
-            <CopyTextButton label="Copy all" text={text} />
+            <CopyTextButton
+              label={copyLabel}
+              text={singlePage && page ? getPdfPageText(page) : text}
+            />
             <button
               type="button"
               onClick={handleDownload}
@@ -100,13 +109,13 @@ export function PdfExtractionResults({
       <p role="status" className="text-sm not-empty:mt-2">
         {downloadStatus === 'requested' && (
           <span className="text-neutral-700">
-            If the TXT file doesn&apos;t appear, use Copy all to copy the
+            If the TXT file doesn&apos;t appear, use {copyLabel} to copy the
             extracted text.
           </span>
         )}
         {downloadStatus === 'failed' && (
           <span className="text-red-700">
-            {PDF_EXTRACTION_MESSAGES.DOWNLOAD_FAILED}
+            Could not start the TXT download. Try again or use {copyLabel}.
           </span>
         )}
       </p>
@@ -121,7 +130,11 @@ export function PdfExtractionResults({
       )}
       {page && (
         <div className="mt-3">
-          <PdfPageResult key={page.pageNumber} page={page} />
+          <PdfPageResult
+            key={page.pageNumber}
+            page={page}
+            showPageControls={!singlePage}
+          />
         </div>
       )}
     </section>

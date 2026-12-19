@@ -67,6 +67,8 @@ export function PdfProcessingStatus({
   const validating = state.status === PDF_PROCESSING_STATUS.VALIDATING
   const extracting = state.status === PDF_PROCESSING_STATUS.EXTRACTING
   const failed = state.status === PDF_PROCESSING_STATUS.FAILED
+  const announceCompletionOnly =
+    state.status === PDF_PROCESSING_STATUS.COMPLETED && state.hasText
   const processing = validating || extracting
   const canRetry =
     failed ||
@@ -88,13 +90,19 @@ export function PdfProcessingStatus({
   return (
     <div
       className={
-        state.status === PDF_PROCESSING_STATUS.IDLE ? undefined : 'mt-3'
+        state.status === PDF_PROCESSING_STATUS.IDLE || announceCompletionOnly
+          ? undefined
+          : 'mt-3'
       }
     >
       <div className="flex items-center justify-between gap-3">
         <p
           role="status"
-          className={`text-sm ${failed ? 'text-red-700' : 'text-slate-700'}`}
+          className={
+            announceCompletionOnly
+              ? 'sr-only'
+              : `text-sm ${failed ? 'text-red-700' : 'text-slate-700'}`
+          }
         >
           {getStatusMessage(state)}
         </p>

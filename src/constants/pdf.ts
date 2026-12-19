@@ -62,6 +62,4 @@ export const PDF_EXTRACTION_MESSAGES = {
   PAGE_FAILED: 'We could not extract text from this page.',
   COPY_FAILED:
     'Could not copy the text. Try again or select and copy it manually.',
-  DOWNLOAD_FAILED:
-    'Could not start the TXT download. Try again or use Copy all.',
 } as const

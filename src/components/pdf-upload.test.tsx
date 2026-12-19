@@ -252,9 +252,9 @@ test('replaces a document, clears its results during validation, and resets page
     name: /selected file: replacement\.pdf/i,
   })
   expect(within(selected).getByText('13 bytes · 1 page')).toBeVisible()
-  expect(screen.getByRole('region', { name: 'Page 1' })).toHaveTextContent(
-    'Replacement text',
-  )
+  expect(
+    screen.getByRole('region', { name: 'Extracted text' }),
+  ).toHaveTextContent('Replacement text')
   expect(
     screen.queryByRole('navigation', { name: 'Page navigation' }),
   ).not.toBeInTheDocument()

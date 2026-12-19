@@ -5,6 +5,7 @@ import {
   navigate,
   page,
   selectPdf,
+  singlePage,
   stubClipboard,
   summary,
 } from '../support/pdf'
@@ -38,12 +39,12 @@ describe('Real OCR extraction and privacy', () => {
         .should('eq', 200)
     }
     completed()
-    page(1, recognizedText, 'OCR')
+    singlePage(recognizedText)
     summary('OCR', 1)
     cy.contains('summary', /^OCR confidence estimate \d+%$/).should(
       'be.visible',
     )
-    cy.contains('button', /^Copy all$/).click()
+    cy.contains('button', /^Copy text$/).click()
     cy.get('@clipboard')
       .should('have.been.calledOnce')
       .its('firstCall.args.0')

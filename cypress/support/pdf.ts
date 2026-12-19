@@ -25,7 +25,7 @@ export function selectPdf(
 export function completed() {
   return cy
     .contains('[role="status"]', /^Extraction complete\.$/, { timeout: 90_000 })
-    .should('be.visible')
+    .should('have.class', 'sr-only')
 }
 
 export function summary(label: string, count: number) {
@@ -49,6 +49,12 @@ export function page(
       .should('be.visible')
   }
   cy.contains('[role="region"]', text).should('be.visible')
+}
+
+export function singlePage(text: string | RegExp) {
+  cy.contains('[role="region"][aria-label="Extracted text"]', text).should(
+    'be.visible',
+  )
 }
 
 export function navigate(label: string) {
