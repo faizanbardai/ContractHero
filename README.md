@@ -37,4 +37,23 @@ GitHub Actions runs `npm test` in the Code Quality & Build job. The V8 coverage 
 | Extraction statistics                  |       100% |     100% |      100% |   100% |
 | All application source                 |     63.64% |   41.14% |    54.68% | 64.76% |
 
-The remaining helper branch handles an empty buffer in the chunk-boundary check, which currently runs only when buffered text reaches the chunk threshold. UI coverage gaps include upload interactions, rendered progress and result states, and pagination input. Browser tests in the Cypress follow-up can verify real worker startup, canvas encoding, WebAssembly and language asset loading, and recognition on a scanned PDF.
+The remaining helper branch handles an empty buffer in the chunk-boundary check, which currently runs only when buffered text reaches the chunk threshold.
+
+### Cypress browser tests
+
+Install dependencies with `npm ci` and use Google Chrome. Start a production server in one terminal.
+
+```sh
+npm run build
+npm start -- --hostname 127.0.0.1
+```
+
+In another terminal, run `npm run test:e2e` for headless tests or `npm run test:e2e:open` for interactive mode. To run one workflow, use `npm run test:e2e -- --spec cypress/e2e/pdf-ocr.cy.ts`. The app serves the bundled PDF and OCR assets from the production server during browser tests.
+
+Organize browser tests by workflow in `cypress/e2e/*.cy.ts`. Prefer visible text and accessible labels when selecting controls. Use the synthetic document fixtures under `test/fixtures/` and wait for observable states instead of fixed delays. The OCR fixture is a checked-in raster of two printed lines. The tests look for recognizable words and verify that the UI reports an OCR confidence estimate. The confidence value may vary.
+
+Cypress checks what the app passes to `navigator.clipboard.writeText` and verifies user feedback. Operating-system clipboard permissions are outside the test. TXT tests read the actual browser downloads from `cypress/downloads/`. The progress and recovery tests hold the first OCR worker asset response so the UI stays in an observable processing state. Vitest covers the underlying cancellation and cleanup lifecycle.
+
+The mixed-document test checks browser HTTP requests against a same-origin asset allowlist and checks browser storage after extraction. These checks cover the tested flow and provide regression protection for document privacy.
+
+The **E2E Tests** job runs independently of **Code Quality & Build** and builds its own production app. On failure, check the `cypress-failure-artifacts` workflow artifact for screenshots and recorded videos. After repeated passing runs, add **E2E Tests** to the required status checks in the repository's branch protection or ruleset.

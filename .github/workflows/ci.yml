@@ -31,6 +31,8 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+        env:
+          CYPRESS_INSTALL_BINARY: '0'
 
       - name: Run ESLint
         run: npm run lint
@@ -42,10 +44,51 @@ jobs:
         run: npm run knip
 
       - name: Check TypeScript types
-        run: npx tsc --noEmit
+        run: npm run typecheck
 
       - name: Run unit and component tests
         run: npm test
 
       - name: Build Next.js application
         run: npm run build
+
+  e2e:
+    name: E2E Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '26.x'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Next.js application
+        run: npm run build
+
+      - name: Run Cypress against the production server
+        uses: cypress-io/github-action@v7
+        with:
+          install: false
+          start: npm start -- --hostname 127.0.0.1
+          wait-on: 'http://127.0.0.1:3000'
+          wait-on-timeout: 90
+          browser: chrome
+
+      - name: Upload Cypress failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypress-failure-artifacts
+          path: |
+            cypress/screenshots
+            cypress/videos
+          if-no-files-found: ignore
+          retention-days: 7
