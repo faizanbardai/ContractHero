@@ -1,5 +1,6 @@
 import {
   CircleAlert,
+  CircleCheck,
   File,
   FileText,
   LoaderCircle,
@@ -7,6 +8,11 @@ import {
 } from 'lucide-react'
 
 const indicators = {
+  extracted: {
+    label: 'Extracted',
+    Icon: CircleCheck,
+    colors: 'bg-emerald-100 text-emerald-800',
+  },
   embedded: {
     label: 'PDF.js',
     Icon: FileText,

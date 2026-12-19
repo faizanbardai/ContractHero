@@ -1,24 +1,41 @@
 import { Download } from 'lucide-react'
-import { useId, useMemo, useState, type Ref } from 'react'
+import {
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type FocusEvent,
+  type Ref,
+} from 'react'
 import { CopyTextButton } from '@/components/copy-text-button'
 import { PDF_EXTRACTION_MESSAGES, PDF_PROCESSING_STATUS } from '@/constants/pdf'
 import { downloadTextFile } from '@/helpers/download-text-file'
 import { getPdfTextFileName, serializePdfText } from '@/helpers/pdf-text-export'
 import type { PdfExtractionResult } from '@/types/pdf'
-import { PdfExtractionSummary } from './pdf-extraction-summary'
 import { PdfPageResult } from './pdf-page-result'
+import { PdfPagination } from './pdf-pagination'
 
 export function PdfExtractionResults({
   fileName,
   result,
   headingRef,
+  pageIndex,
+  onPageChange,
 }: {
   fileName: string
   result: PdfExtractionResult
   headingRef: Ref<HTMLHeadingElement>
+  pageIndex: number
+  onPageChange: (index: number) => void
 }) {
   const headingId = useId()
+  const paginationRef = useRef<HTMLElement>(null)
   const { pages } = result
+  const page = pages[pageIndex]
+  const pageNumbers = useMemo(
+    () => pages.map(({ pageNumber }) => pageNumber),
+    [pages],
+  )
   const completed = result.status === PDF_PROCESSING_STATUS.COMPLETED
   const text = useMemo(() => serializePdfText(pages), [pages])
   const [downloadStatus, setDownloadStatus] = useState<
@@ -34,17 +51,34 @@ export function PdfExtractionResults({
     }
   }
 
+  function revealFocusedControl(event: FocusEvent<HTMLElement>) {
+    const toolbar = paginationRef.current
+    const target = event.target
+    if (!toolbar || toolbar.contains(target)) return
+
+    requestAnimationFrame(() => {
+      if (document.activeElement !== target || !toolbar.isConnected) return
+
+      const { top, bottom } = toolbar.getBoundingClientRect()
+      const bounds = target.getBoundingClientRect()
+      if (top <= 0 && bottom > 0 && bounds.top < bottom && bounds.bottom > 0) {
+        window.scrollBy({ top: bounds.top - bottom - 8 })
+      }
+    })
+  }
+
   return (
     <section
       aria-labelledby={headingId}
-      className="rounded-xl border border-neutral-200 bg-white p-3 sm:p-4"
+      onFocus={revealFocusedControl}
+      className="min-w-0 rounded-xl border border-neutral-200 bg-white p-3 sm:p-4"
     >
       <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
         <h2
           ref={headingRef}
           id={headingId}
           tabIndex={-1}
-          className="w-full rounded-sm text-lg leading-snug font-semibold text-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 sm:mr-auto sm:w-auto"
+          className="w-full scroll-mt-3 rounded-sm text-lg leading-snug font-semibold text-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 sm:mr-auto sm:w-auto"
         >
           Extraction results
         </h2>
@@ -77,16 +111,18 @@ export function PdfExtractionResults({
         )}
       </p>
 
-      <PdfExtractionSummary pages={pages} />
-
-      {pages.length > 0 && (
-        <ol role="list" className="mt-3 space-y-3 sm:mt-4">
-          {pages.map((page) => (
-            <li key={page.pageNumber}>
-              <PdfPageResult page={page} />
-            </li>
-          ))}
-        </ol>
+      {pageNumbers.length > 1 && (
+        <PdfPagination
+          ref={paginationRef}
+          pageNumbers={pageNumbers}
+          pageIndex={pageIndex}
+          onPageChange={onPageChange}
+        />
+      )}
+      {page && (
+        <div className="mt-3">
+          <PdfPageResult key={page.pageNumber} page={page} />
+        </div>
       )}
     </section>
   )

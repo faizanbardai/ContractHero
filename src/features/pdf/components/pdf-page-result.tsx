@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { CopyTextButton } from '@/components/copy-text-button'
 import { PDF_EXTRACTION_MESSAGES, PDF_PAGE_STATUS } from '@/constants/pdf'
 import { getPdfPageText } from '@/helpers/pdf-text-export'
@@ -6,6 +7,7 @@ import { getPageExtractionCategory } from '../utils/get-extraction-statistics'
 import { PdfExtractionStatusBadge } from './pdf-extraction-status-badge'
 
 export function PdfPageResult({ page }: { page: PdfPageExtractionResult }) {
+  const headingId = useId()
   const text = getPdfPageText(page)
   const confidence =
     page.status === PDF_PAGE_STATUS.EXTRACTED && page.method === 'ocr'
@@ -16,7 +18,10 @@ export function PdfPageResult({ page }: { page: PdfPageExtractionResult }) {
     <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
       <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-1 bg-neutral-50 px-2.5 py-1 sm:gap-x-2 sm:px-4">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <h3 className="text-sm font-semibold text-neutral-950 sm:text-base">
+          <h3
+            id={headingId}
+            className="text-sm font-semibold text-neutral-950 sm:text-base"
+          >
             Page {page.pageNumber}
           </h3>
           <PdfExtractionStatusBadge
@@ -32,7 +37,12 @@ export function PdfPageResult({ page }: { page: PdfPageExtractionResult }) {
           />
         )}
       </div>
-      <div className="px-3 py-3 sm:px-4 sm:py-4">
+      <div
+        role="region"
+        aria-labelledby={headingId}
+        tabIndex={0}
+        className="workspace:max-h-[max(16rem,calc(100dvh-16rem))] workspace:overflow-y-auto workspace:overscroll-contain px-3 py-3 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none focus-visible:ring-inset sm:px-4 sm:py-4"
+      >
         {confidence !== undefined && confidence >= 0 && confidence <= 100 && (
           <details className="mb-3 text-xs leading-5 text-slate-600">
             <summary className="w-fit cursor-pointer rounded-sm font-medium text-violet-800 focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none">
