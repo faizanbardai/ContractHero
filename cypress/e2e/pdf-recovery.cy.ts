@@ -4,6 +4,7 @@ import {
   navigate,
   page,
   selectPdf,
+  singlePage,
 } from '../support/pdf'
 
 describe('PDF processing recovery', () => {
@@ -47,7 +48,7 @@ describe('PDF processing recovery', () => {
     })
     completed()
     cy.contains('summary', /^replacement\.pdf$/).should('be.visible')
-    page(1, 'First line', 'PDF.js')
+    singlePage('First line')
     cy.contains('EMBEDDED QUARTZ LEDGER').should('not.exist')
     cy.contains('4 total pages').should('not.exist')
   })

@@ -121,22 +121,59 @@ test('renders a blank page and disables document actions without extractable tex
       }}
     />,
   )
-  expect(screen.getByRole('region', { name: 'Page 1' })).toHaveTextContent(
-    'This page has no extractable text.',
-  )
+  expect(
+    screen.getByRole('region', { name: 'Extracted text' }),
+  ).toHaveTextContent('This page has no extractable text.')
   expect(screen.getByText('No text', { exact: true })).toBeVisible()
   expect(
     screen.queryByRole('button', { name: 'Copy page 1' }),
   ).not.toBeInTheDocument()
   expect(screen.queryByText(/OCR confidence estimate/)).not.toBeInTheDocument()
-  const copyAll = screen.getByRole('button', { name: 'Copy all' })
+  const copyButton = screen.getByRole('button', { name: 'Copy text' })
   const downloadTxt = screen.getByRole('button', { name: 'Download TXT' })
-  expect(copyAll).toBeDisabled()
+  expect(copyButton).toBeDisabled()
   expect(downloadTxt).toBeDisabled()
-  await user.click(copyAll)
+  await user.click(copyButton)
   await user.click(downloadTxt)
   expect(copy).not.toHaveBeenCalled()
   expect(download).not.toHaveBeenCalled()
+})
+
+test('offers one copy action for a single page and copies its text without a heading', async () => {
+  const user = userEvent.setup()
+  render(
+    <Results
+      result={{
+        status: 'completed',
+        pageCount: 1,
+        pages: [embedded],
+        hasText: true,
+      }}
+    />,
+  )
+
+  expect(
+    screen.queryByRole('heading', { name: 'Page 1' }),
+  ).not.toBeInTheDocument()
+  const copyButton = screen.getByRole('button', { name: 'Copy text' })
+  expect(screen.getAllByRole('button', { name: /^Copy/ })).toEqual([copyButton])
+  await user.click(copyButton)
+  expect(copy).toHaveBeenCalledExactlyOnceWith(embeddedText)
+
+  const downloadButton = screen.getByRole('button', { name: 'Download TXT' })
+  download.mockImplementationOnce(() => {
+    throw new Error('Download unavailable')
+  })
+  await user.click(downloadButton)
+  expect(screen.getByText(/try again or use Copy text/i)).toBeVisible()
+  await user.click(downloadButton)
+  expect(
+    screen.getByText(/use Copy text to copy the extracted text/i),
+  ).toBeVisible()
+  expect(download).toHaveBeenLastCalledWith(
+    `--- Page 1 ---\n\n${embeddedText}`,
+    'agreement.txt',
+  )
 })
 
 test('handles an empty result without page navigation or export controls', () => {

@@ -36,8 +36,8 @@ test('announces validation and tracks embedded progress and active pages', () =>
     status: 'extracting',
     file,
     stage: 'embedded',
-    completedPages: [embeddedPage],
-    pageCount: 3,
+    completedPages: [embeddedPage, { ...embeddedPage, pageNumber: 2 }],
+    pageCount: 5,
   })
   expect(screen.getByRole('status')).toHaveTextContent(
     'Extracting text from PDF…',
@@ -50,10 +50,10 @@ test('announces validation and tracks embedded progress and active pages', () =>
   })
   expect(documentProgress).toHaveAttribute(
     'aria-valuetext',
-    '1 of 3 pages processed',
+    '2 of 5 pages processed',
   )
-  expect(documentProgress).toHaveAttribute('value', '1')
-  expect(documentProgress).toHaveAttribute('max', '3')
+  expect(documentProgress).toHaveAttribute('value', '2')
+  expect(documentProgress).toHaveAttribute('max', '5')
   expect(
     screen.getByRole('heading', { name: 'Reading embedded text' }),
   ).toBeVisible()
@@ -61,11 +61,15 @@ test('announces validation and tracks embedded progress and active pages', () =>
   const pageStatus = within(
     screen.getByRole('region', { name: 'Page extraction status' }),
   )
-  const [first, second, third] = pageStatus.getAllByRole('listitem')
-  expect(first).toHaveTextContent(/Page 1\s*PDF\.js/)
-  expect(second).toHaveTextContent(/Page 2\s*Processing/)
-  expect(second).toHaveAttribute('aria-current', 'step')
-  expect(third).toHaveTextContent(/Page 3\s*Pending/)
+  const [active, latest, earliest, next, last] =
+    pageStatus.getAllByRole('listitem')
+  expect(active).toHaveTextContent(/Page 3\s*Processing/)
+  expect(active).toHaveAttribute('aria-current', 'step')
+  expect(active).toHaveClass('sticky', 'top-0')
+  expect(latest).toHaveTextContent(/Page 2\s*PDF\.js/)
+  expect(earliest).toHaveTextContent(/Page 1\s*PDF\.js/)
+  expect(next).toHaveTextContent(/Page 4\s*Pending/)
+  expect(last).toHaveTextContent(/Page 5\s*Pending/)
 })
 
 test('announces OCR stages and exposes page recognition separately from document progress', () => {
@@ -73,20 +77,22 @@ test('announces OCR stages and exposes page recognition separately from document
     status: 'extracting',
     file,
     completedPages: [embeddedPage],
-    pageCount: 2,
+    pageCount: 3,
   } as const
   const update = renderStatus({ ...extracting, stage: 'ocr-initializing' })
   const announcement = screen.getByRole('status')
   expect(announcement).toHaveTextContent('Initializing OCR for page 2…')
-  expect(
-    screen.getByRole('progressbar', { name: 'OCR initialization on page 2' }),
-  ).not.toHaveAttribute('value')
+  const ocrBar = screen.getByRole('progressbar', {
+    name: 'OCR initialization on page 2',
+  })
+  expect(ocrBar).not.toHaveAttribute('value')
 
   update({ ...extracting, stage: 'ocr-preparing' })
   expect(announcement).toHaveTextContent('Preparing page 2 for OCR…')
   expect(
-    screen.queryByRole('progressbar', { name: /OCR/ }),
-  ).not.toBeInTheDocument()
+    screen.getByRole('progressbar', { name: 'OCR preparation on page 2' }),
+  ).toBe(ocrBar)
+  expect(ocrBar).not.toHaveAttribute('value')
 
   update({ ...extracting, stage: 'ocr-recognizing', ocrPercent: 65 })
   expect(announcement).toHaveTextContent('Recognizing text with OCR on page 2…')
@@ -96,10 +102,31 @@ test('announces OCR stages and exposes page recognition separately from document
   expect(screen.getByText('OCR', { exact: true })).toBeVisible()
   expect(
     screen.getByRole('progressbar', { name: 'OCR recognition on page 2' }),
-  ).toHaveAttribute('value', '65')
+  ).toBe(ocrBar)
+  expect(ocrBar).toHaveAttribute('value', '65')
   expect(
     screen.getByRole('progressbar', { name: 'Document progress' }),
-  ).toHaveAttribute('aria-valuetext', '1 of 2 pages processed')
+  ).toHaveAttribute('aria-valuetext', '1 of 3 pages processed')
+
+  const nextPage = {
+    ...extracting,
+    completedPages: [
+      embeddedPage,
+      { ...embeddedPage, pageNumber: 2, method: 'ocr' },
+    ],
+  } as const
+  update({ ...nextPage, stage: 'embedded' })
+  expect(ocrBar).toBeInTheDocument()
+  expect(screen.queryByRole('progressbar', { name: /OCR/ })).toBeNull()
+  update({ ...nextPage, stage: 'ocr-preparing' })
+  expect(
+    screen.getByRole('progressbar', { name: 'OCR preparation on page 3' }),
+  ).toBe(ocrBar)
+  expect(ocrBar).not.toHaveAttribute('value')
+
+  update({ ...nextPage, stage: 'ocr-recognizing', ocrPercent: 12 })
+  expect(ocrBar).toHaveAccessibleName('OCR recognition on page 3')
+  expect(ocrBar).toHaveAttribute('value', '12')
 
   update({ ...extracting, stage: 'complete' })
   expect(announcement).toHaveTextContent('Finishing extraction…')

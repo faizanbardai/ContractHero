@@ -6,7 +6,13 @@ import type { PdfPageExtractionResult } from '@/types/pdf'
 import { getPageExtractionCategory } from '../utils/get-extraction-statistics'
 import { PdfExtractionStatusBadge } from './pdf-extraction-status-badge'
 
-export function PdfPageResult({ page }: { page: PdfPageExtractionResult }) {
+export function PdfPageResult({
+  page,
+  showPageControls,
+}: {
+  page: PdfPageExtractionResult
+  showPageControls: boolean
+}) {
   const headingId = useId()
   const text = getPdfPageText(page)
   const confidence =
@@ -18,17 +24,19 @@ export function PdfPageResult({ page }: { page: PdfPageExtractionResult }) {
     <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
       <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-1 bg-neutral-50 px-2.5 py-1 sm:gap-x-2 sm:px-4">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <h3
-            id={headingId}
-            className="text-sm font-semibold text-neutral-950 sm:text-base"
-          >
-            Page {page.pageNumber}
-          </h3>
+          {showPageControls && (
+            <h3
+              id={headingId}
+              className="text-sm font-semibold text-neutral-950 sm:text-base"
+            >
+              Page {page.pageNumber}
+            </h3>
+          )}
           <PdfExtractionStatusBadge
             indicator={getPageExtractionCategory(page)}
           />
         </div>
-        {text && (
+        {showPageControls && text && (
           <CopyTextButton
             label="Copy page"
             accessibleLabel={`Copy page ${page.pageNumber}`}
@@ -39,7 +47,8 @@ export function PdfPageResult({ page }: { page: PdfPageExtractionResult }) {
       </div>
       <div
         role="region"
-        aria-labelledby={headingId}
+        aria-labelledby={showPageControls ? headingId : undefined}
+        aria-label={showPageControls ? undefined : 'Extracted text'}
         tabIndex={0}
         className="workspace:max-h-[max(16rem,calc(100dvh-16rem))] workspace:overflow-y-auto workspace:overscroll-contain px-3 py-3 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none focus-visible:ring-inset sm:px-4 sm:py-4"
       >

@@ -2,8 +2,8 @@ import {
   completed,
   dropZone,
   fileInput,
-  page,
   selectPdf,
+  singlePage,
   summary,
 } from '../support/pdf'
 
@@ -20,7 +20,7 @@ describe('PDF upload and validation', () => {
     cy.get('[role="group"][aria-label^="Selected file:"]')
       .should('contain.text', 'single.pdf')
       .and('contain.text', '· 1 page')
-    page(1, /First line\s+Second line/, 'PDF.js')
+    singlePage(/First line\s+Second line/)
     summary('PDF.js', 1)
     summary('OCR', 0)
     cy.then(() => expect(ocrRequests, 'OCR asset requests').to.be.empty)
@@ -67,7 +67,7 @@ describe('PDF upload and validation', () => {
     cy.contains('button', /^Replace$/).should('be.visible')
     selectPdf('single')
     completed()
-    page(1, 'First line')
+    singlePage('First line')
     cy.contains(
       '[role="status"]',
       'Choose a file with a .pdf extension.',

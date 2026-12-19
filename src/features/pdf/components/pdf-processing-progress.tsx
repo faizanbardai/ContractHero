@@ -23,11 +23,24 @@ const stageDetails = {
   },
 } as const
 
+const progressBarClassName =
+  'block h-2.5 w-full appearance-none overflow-hidden rounded-full bg-slate-100 [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-current [&::-webkit-progress-bar]:bg-slate-100 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-current forced-colors:appearance-auto'
+
 // Keep the list stable while only the current OCR percentage changes.
 const PdfProgressPageList = memo(function PdfProgressPageList({
   pageCount,
   completedPages,
 }: Pick<PdfExtractionProgress, 'pageCount' | 'completedPages'>) {
+  const activePage = completedPages.length + 1
+  const pageNumbers = [
+    ...(activePage <= pageCount ? [activePage] : []),
+    ...completedPages.map(({ pageNumber }) => pageNumber).reverse(),
+    ...Array.from(
+      { length: pageCount - activePage },
+      (_, index) => activePage + index + 1,
+    ),
+  ]
+
   return (
     <div
       role="region"
@@ -36,17 +49,17 @@ const PdfProgressPageList = memo(function PdfProgressPageList({
       className="mt-4 max-h-48 overflow-y-auto rounded-md focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
     >
       <ol role="list" className="divide-y divide-slate-100">
-        {Array.from({ length: pageCount }, (_, index) => {
-          const page = completedPages[index]
-          const active = index === completedPages.length
+        {pageNumbers.map((pageNumber) => {
+          const page = completedPages[pageNumber - 1]
+          const active = pageNumber === activePage
 
           return (
             <li
-              key={index + 1}
+              key={pageNumber}
               aria-current={active ? 'step' : undefined}
-              className="flex items-center justify-between gap-2 px-1 py-2 text-sm text-slate-800"
+              className={`flex items-center justify-between gap-2 px-1 py-2 text-sm text-slate-800 ${active ? 'sticky top-0 z-10 bg-blue-50' : ''}`}
             >
-              <span>Page {index + 1}</span>
+              <span>Page {pageNumber}</span>
               {page ? (
                 <PdfExtractionStatusBadge
                   indicator={getPageExtractionCategory(page)}
@@ -80,6 +93,17 @@ export function PdfProcessingProgress({
   const recognizing = stage === PDF_EXTRACTION_STAGE.OCR_RECOGNIZING
   const initializing = stage === PDF_EXTRACTION_STAGE.OCR_INITIALIZING
   const ocrPercent = recognizing ? progress.ocrPercent : undefined
+  const ocrActive = currentStage?.method === 'ocr'
+  // Keep the space while checking the next page for embedded text.
+  const keepOcrSpace =
+    ocrActive ||
+    (stage === PDF_EXTRACTION_STAGE.EMBEDDED &&
+      completedPages.some((page) => page.method === 'ocr'))
+  const ocrStage = initializing
+    ? 'initialization'
+    : recognizing
+      ? 'recognition'
+      : 'preparation'
 
   return (
     <section
@@ -103,7 +127,7 @@ export function PdfProcessingProgress({
         aria-valuetext={`${completed} of ${pageCount} pages processed`}
         max={pageCount}
         value={completed}
-        className="mt-2 block h-2.5 w-full appearance-none overflow-hidden rounded-full bg-slate-100 [&::-moz-progress-bar]:bg-blue-600 [&::-webkit-progress-bar]:bg-slate-100 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-blue-600"
+        className={`${progressBarClassName} mt-2 text-blue-600`}
       />
       <p className="mt-2 text-sm text-slate-600 tabular-nums">
         {completed} of {pageCount} pages processed
@@ -121,26 +145,25 @@ export function PdfProcessingProgress({
             Page {completed + 1} of {pageCount}
             {currentStage.method === 'ocr' && ' · Tesseract.js'}
           </p>
-          {(initializing || recognizing) && (
-            <div className="mt-3">
-              {recognizing && (
-                <div className="flex flex-wrap items-center justify-between gap-x-3 text-xs text-slate-700">
-                  <span>Current page recognition</span>
-                  {ocrPercent !== undefined && (
-                    <span
-                      aria-hidden="true"
-                      className="font-semibold text-violet-800 tabular-nums"
-                    >
-                      {ocrPercent}%
-                    </span>
-                  )}
-                </div>
-              )}
+          {keepOcrSpace && (
+            <div
+              aria-hidden={ocrActive ? undefined : true}
+              className={ocrActive ? 'mt-3' : 'invisible mt-3'}
+            >
+              <div className="flex items-center justify-between gap-x-3 text-xs text-slate-700">
+                <span>Current page recognition</span>
+                <span
+                  aria-hidden="true"
+                  className="w-[4ch] shrink-0 text-right font-semibold text-violet-800 tabular-nums"
+                >
+                  {ocrPercent === undefined ? null : `${ocrPercent}%`}
+                </span>
+              </div>
               <progress
-                aria-label={`OCR ${initializing ? 'initialization' : 'recognition'} on page ${completed + 1}`}
+                aria-label={`OCR ${ocrStage} on page ${completed + 1}`}
                 max={100}
                 value={ocrPercent}
-                className="block h-2 w-full accent-violet-600"
+                className={`${progressBarClassName} mt-1 text-violet-600`}
               />
             </div>
           )}
