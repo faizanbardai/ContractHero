@@ -44,10 +44,10 @@ export function CopyTextButton({
         disabled={!text}
         aria-disabled={status === 'copying' || undefined}
         aria-label={accessibleLabel}
-        className={`inline-flex min-h-11 items-center gap-2 px-3 py-2 text-sm font-semibold text-neutral-900 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-wait ${
+        className={`inline-flex min-h-11 items-center gap-2 py-2 text-sm font-semibold text-neutral-900 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-wait ${
           variant === 'outline'
-            ? 'rounded-full border border-neutral-300 bg-white enabled:hover:bg-neutral-50'
-            : 'rounded-lg enabled:hover:bg-neutral-100'
+            ? 'rounded-full border border-neutral-300 bg-white px-3 enabled:hover:bg-neutral-50'
+            : 'rounded-lg px-2 enabled:hover:bg-neutral-100 sm:px-3'
         }`}
       >
         <Copy className="size-4 shrink-0" aria-hidden="true" />

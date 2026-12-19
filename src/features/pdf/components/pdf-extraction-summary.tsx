@@ -22,7 +22,7 @@ export function PdfExtractionSummary({
   return (
     <section
       aria-labelledby={headingId}
-      className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:p-4"
+      className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-2 sm:mt-3 sm:p-3"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h3 id={headingId} className="text-sm font-semibold text-slate-900">
@@ -35,24 +35,23 @@ export function PdfExtractionSummary({
           total {pages.length === 1 ? 'page' : 'pages'}
         </p>
       </div>
-      <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <dl className="mt-1.5 grid grid-cols-2 gap-1.5 sm:mt-2 sm:grid-cols-4 sm:gap-2">
         {categories.map((category) => (
           <div
             key={category}
-            className="rounded-lg border border-slate-200 bg-white p-2.5 sm:p-3"
+            className="flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 rounded-md border border-slate-200 bg-white px-1.5 py-1 sm:px-2 sm:py-1.5"
           >
             <dt>
               <PdfExtractionStatusBadge indicator={category} />
             </dt>
-            <dd className="mt-2 text-2xl leading-none font-semibold text-slate-900 tabular-nums">
+            <dd className="text-sm font-semibold text-slate-900 tabular-nums">
               {counts[category]}
             </dd>
           </div>
         ))}
       </dl>
-      <p className="mt-3 text-xs leading-5 text-slate-600">
-        PDF.js reads text embedded in the PDF. OCR uses Tesseract.js to
-        recognize text in page images.
+      <p className="mt-2 text-xs leading-4 text-slate-600 sm:leading-5">
+        PDF.js reads embedded text. Tesseract.js uses OCR to read page images.
       </p>
     </section>
   )

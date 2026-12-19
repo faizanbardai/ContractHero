@@ -86,7 +86,11 @@ export function PdfProcessingStatus({
   )
 
   return (
-    <div className="mt-3">
+    <div
+      className={
+        state.status === PDF_PROCESSING_STATUS.IDLE ? undefined : 'mt-3'
+      }
+    >
       <div className="flex items-center justify-between gap-3">
         <p
           role="status"

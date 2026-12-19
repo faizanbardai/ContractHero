@@ -1,33 +1,41 @@
+import { ShieldCheck } from 'lucide-react'
 import { PdfUpload } from '@/components/pdf-upload'
 
 export default function Home() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12 sm:px-6">
-      <section className="mx-auto w-full max-w-2xl text-center">
-        <div className="mb-10 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white px-3 py-1.5 text-sm font-semibold text-blue-700 shadow-sm">
-          <span
-            className="size-2 rounded-full bg-blue-600"
-            aria-hidden="true"
-          />
-          ContractHero
-        </div>
-
-        <h1 className="text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
-          Start with a PDF.
-          <span className="mt-1 block text-blue-600">
-            Keep it in your hands.
+    <>
+      <header className="border-b border-slate-200 bg-white px-3 sm:px-6">
+        <div className="mx-auto flex min-h-12 max-w-5xl flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
+          <span className="flex items-center gap-2 text-sm font-semibold text-blue-700">
+            <span
+              className="size-2 rounded-full bg-blue-600"
+              aria-hidden="true"
+            />
+            ContractHero
           </span>
-        </h1>
-
-        <p className="mx-auto mt-5 max-w-lg text-base leading-7 text-slate-600 sm:text-lg">
-          Choose a document to get started. Your file is only selected in this
-          browser; it is not sent anywhere by this page.
-        </p>
-
-        <div className="mt-9 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm sm:p-6">
-          <PdfUpload />
+          <p className="flex items-center gap-1.5 text-xs text-slate-600">
+            <ShieldCheck
+              className="size-4 shrink-0 text-emerald-700"
+              aria-hidden="true"
+            />
+            PDFs stay in your browser
+          </p>
         </div>
-      </section>
-    </main>
+      </header>
+
+      <PdfUpload>
+        <div className="mb-6 text-center sm:mb-8">
+          <h1 className="text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
+            Start with a PDF.
+            <span className="mt-1 block text-blue-600">
+              Keep it in your hands.
+            </span>
+          </h1>
+          <p className="mt-4 text-base leading-7 text-slate-600 sm:text-lg">
+            Choose a PDF to extract its text.
+          </p>
+        </div>
+      </PdfUpload>
+    </>
   )
 }
