@@ -1,5 +1,11 @@
 @import 'tailwindcss' source('..');
 
+@custom-variant workspace {
+  @media (min-width: 48rem) and (orientation: landscape) {
+    @slot;
+  }
+}
+
 :root {
   --background: #ffffff;
   --foreground: #171717;

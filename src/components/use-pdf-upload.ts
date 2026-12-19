@@ -17,6 +17,7 @@ export function usePdfUpload() {
   const progressHadFocus = useRef(false)
   const dragDepth = useRef(0)
   const [dragActive, setDragActive] = useState(false)
+  const [pageIndex, setPageIndex] = useState(0)
   const { state, start, cancel, retry, reset } = usePdfProcessing()
   const focusUploadArea = useCallback(() => uploadAreaRef.current?.focus(), [])
 
@@ -54,7 +55,17 @@ export function usePdfUpload() {
   function chooseFile(file?: File) {
     if (!file) return
     restoreUploadFocus()
+    setPageIndex(0)
     start(file)
+  }
+
+  function selectPage(index: number) {
+    if (index === pageIndex) return
+    setPageIndex(index)
+    const heading = resultsHeadingRef.current
+    if (heading && heading.getBoundingClientRect().top < 0) {
+      heading.scrollIntoView({ block: 'start' })
+    }
   }
 
   function openPicker() {
@@ -100,6 +111,7 @@ export function usePdfUpload() {
 
   function handleRemove() {
     restoreUploadFocus()
+    setPageIndex(0)
     reset()
     if (inputRef.current) inputRef.current.value = ''
   }
@@ -111,12 +123,15 @@ export function usePdfUpload() {
 
   function handleRetry() {
     focusUploadArea()
+    setPageIndex(0)
     retry()
   }
 
   return {
     state,
     dragActive,
+    pageIndex,
+    selectPage,
     inputRef,
     uploadAreaRef,
     actionButtonRef,

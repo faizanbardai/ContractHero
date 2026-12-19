@@ -5,7 +5,7 @@ export default function Home() {
   return (
     <>
       <header className="border-b border-slate-200 bg-white px-3 sm:px-6">
-        <div className="mx-auto flex min-h-12 max-w-5xl flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
+        <div className="mx-auto flex min-h-12 max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
           <span className="flex items-center gap-2 text-sm font-semibold text-blue-700">
             <span
               className="size-2 rounded-full bg-blue-600"

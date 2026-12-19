@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { memo, useId } from 'react'
 import { PDF_PAGE_STATUS } from '@/constants/pdf'
 import type { PdfPageExtractionResult } from '@/types/pdf'
 import { getExtractionStatistics } from '../utils/get-extraction-statistics'
@@ -11,7 +11,7 @@ const categories = [
   PDF_PAGE_STATUS.FAILED,
 ] as const
 
-export function PdfExtractionSummary({
+export const PdfExtractionSummary = memo(function PdfExtractionSummary({
   pages,
 }: {
   pages: readonly PdfPageExtractionResult[]
@@ -25,9 +25,9 @@ export function PdfExtractionSummary({
       className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-2 sm:mt-3 sm:p-3"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h3 id={headingId} className="text-sm font-semibold text-slate-900">
+        <h2 id={headingId} className="text-sm font-semibold text-slate-900">
           Extraction summary
-        </h3>
+        </h2>
         <p className="text-xs text-slate-600">
           <strong className="font-semibold text-slate-900 tabular-nums">
             {pages.length}
@@ -35,7 +35,7 @@ export function PdfExtractionSummary({
           total {pages.length === 1 ? 'page' : 'pages'}
         </p>
       </div>
-      <dl className="mt-1.5 grid grid-cols-2 gap-1.5 sm:mt-2 sm:grid-cols-4 sm:gap-2">
+      <dl className="workspace:grid-cols-2 mt-1.5 grid grid-cols-2 gap-1.5 sm:mt-2 sm:grid-cols-4 sm:gap-2">
         {categories.map((category) => (
           <div
             key={category}
@@ -55,4 +55,4 @@ export function PdfExtractionSummary({
       </p>
     </section>
   )
-}
+})
