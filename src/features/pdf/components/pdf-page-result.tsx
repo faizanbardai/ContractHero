@@ -14,9 +14,9 @@ export function PdfPageResult({ page }: { page: PdfPageExtractionResult }) {
 
   return (
     <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
-      <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-2 bg-neutral-50 px-3 py-1 sm:px-4">
+      <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-1 bg-neutral-50 px-2.5 py-1 sm:gap-x-2 sm:px-4">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <h3 className="text-base font-semibold text-neutral-950">
+          <h3 className="text-sm font-semibold text-neutral-950 sm:text-base">
             Page {page.pageNumber}
           </h3>
           <PdfExtractionStatusBadge
