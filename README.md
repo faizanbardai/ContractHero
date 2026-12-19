@@ -11,3 +11,21 @@ The OCR settings live in `src/constants/ocr.ts`. The initial model recognizes pr
 Development and production builds copy the pinned Tesseract.js worker, its matching WebAssembly assets, and the English model into `public/ocr`. The browser fetches these assets from the app's origin. The PDF, page images, and recognized text stay in browser memory during processing, and the worker is terminated when processing finishes or is cancelled. When upgrading Tesseract.js, verify the worker protocol in `src/helpers/ocr-session.ts` along with the packaged assets.
 
 Each OCR worker job has a 60-second timeout. If a job times out, ContractHero terminates the worker and continues reading embedded text on later pages. The results show which pages failed, even when every page failed. Successfully extracted text remains available to copy or download.
+
+## Testing
+
+Use Node.js 26 to match GitHub Actions. Install dependencies with `npm ci`.
+
+| Command                 | What it does                                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------------ |
+| `npm test`              | Runs all unit and component tests once. Exits with a non-zero status if any test fails.                |
+| `npm run test:watch`    | Watches for changes and reruns affected tests.                                                         |
+| `npm run test:coverage` | Runs tests once and prints a coverage summary. Open `coverage/index.html` for the file-by-file report. |
+
+Place tests next to their source files under `src/`. Use `.test.ts` for TypeScript tests and `.test.tsx` for React component tests. Import Vitest APIs explicitly and use the same `@/` alias as application code. Vitest runs tests in jsdom and loads `test/setup.ts` to register Jest DOM matchers and clean up rendered components after each test. Keep reusable fixtures in `test/fixtures/`.
+
+Query components by accessible roles and names, use Testing Library User Event for interactions, and assert on observable behavior. Keep each test independent and deterministic, and use local fixture data for any inputs that would normally come from the network.
+
+GitHub Actions runs `npm test` in the Code Quality & Build job. Coverage includes application source under `src/`, including files the tests do not exercise. Coverage thresholds are deferred while the suite grows.
+
+The initial suite covered 4.45% of statements, 2.49% of branches, 4.68% of functions, and 4.40% of lines.
