@@ -19,6 +19,7 @@
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^5.1.2",
+    "cypress": "16.5.0",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "jsdom": "^31.3.0",
@@ -44,8 +45,10 @@
     "start": "next start",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:e2e": "cypress run --e2e --browser chrome",
+    "test:e2e:open": "cypress open --e2e --browser chrome",
     "test:watch": "vitest watch",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p cypress/tsconfig.json"
   },
   "version": "0.1.0"
 }

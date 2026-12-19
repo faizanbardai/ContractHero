@@ -80,6 +80,11 @@ out
 /public/pdfjs/
 /public/ocr/
 
+# Cypress output
+/cypress/downloads/
+/cypress/screenshots/
+/cypress/videos/
+
 # Nuxt.js build / generate output
 .nuxt
 dist
