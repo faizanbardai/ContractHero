@@ -28,6 +28,8 @@ Query components by accessible roles and names, use Testing Library User Event f
 
 The PDF integration tests use small synthetic files and the real PDF.js parser and text streams with an in-process worker. The suite supplies controlled Tesseract worker responses and stubs canvas encoding for OCR tests. Test runs use local fixtures and require no network access or model downloads.
 
+The PDF component tests supply processing states and results through mocks and exercise the rendered controls, focus, and status announcements in jsdom. Browser-dependent layout and scroll geometry are outside component coverage. Cypress covers responsive layout and browser workflows.
+
 GitHub Actions runs `npm test` in the Code Quality & Build job. The V8 coverage report includes application source under `src/`, including files the tests do not exercise. The existing exclusions cover tests, fixtures, declarations, configuration, and generated files. Coverage thresholds are deferred while the suite grows.
 
 | Scope                                  | Statements | Branches | Functions |  Lines |
@@ -35,7 +37,9 @@ GitHub Actions runs `npm test` in the Code Quality & Build job. The V8 coverage 
 | PDF processing helpers (`src/helpers`) |       100% |   99.21% |      100% |   100% |
 | Processing lifecycle hook              |     95.91% |   88.57% |      100% |   100% |
 | Extraction statistics                  |       100% |     100% |      100% |   100% |
-| All application source                 |     63.64% |   41.14% |    54.68% | 64.76% |
+| Shared UI and hooks (`src/components`) |     91.42% |   84.37% |    97.50% | 96.64% |
+| PDF feature components                 |     88.32% |   84.82% |    96.77% |    92% |
+| All application source                 |     94.65% |   89.27% |    96.87% | 96.73% |
 
 The remaining helper branch handles an empty buffer in the chunk-boundary check, which currently runs only when buffered text reaches the chunk threshold.
 
