@@ -18,7 +18,7 @@ Use Node.js 26 to match GitHub Actions. Install dependencies with `npm ci`.
 
 | Command                 | What it does                                                                                           |
 | ----------------------- | ------------------------------------------------------------------------------------------------------ |
-| `npm test`              | Runs all unit and component tests once. Exits with a non-zero status if any test fails.                |
+| `npm test`              | Runs the Vitest suite once. Exits with a non-zero status if any test fails.                            |
 | `npm run test:watch`    | Watches for changes and reruns affected tests.                                                         |
 | `npm run test:coverage` | Runs tests once and prints a coverage summary. Open `coverage/index.html` for the file-by-file report. |
 
@@ -26,6 +26,15 @@ Place tests next to their source files under `src/`. Use `.test.ts` for TypeScri
 
 Query components by accessible roles and names, use Testing Library User Event for interactions, and assert on observable behavior. Keep each test independent and deterministic, and use local fixture data for any inputs that would normally come from the network.
 
-GitHub Actions runs `npm test` in the Code Quality & Build job. Coverage includes application source under `src/`, including files the tests do not exercise. Coverage thresholds are deferred while the suite grows.
+The PDF integration tests use small synthetic files and the real PDF.js parser and text streams with an in-process worker. The suite supplies controlled Tesseract worker responses and stubs canvas encoding for OCR tests. Test runs use local fixtures and require no network access or model downloads.
 
-The initial suite covered 4.45% of statements, 2.49% of branches, 4.68% of functions, and 4.40% of lines.
+GitHub Actions runs `npm test` in the Code Quality & Build job. The V8 coverage report includes application source under `src/`, including files the tests do not exercise. The existing exclusions cover tests, fixtures, declarations, configuration, and generated files. Coverage thresholds are deferred while the suite grows.
+
+| Scope                                  | Statements | Branches | Functions |  Lines |
+| -------------------------------------- | ---------: | -------: | --------: | -----: |
+| PDF processing helpers (`src/helpers`) |       100% |   99.21% |      100% |   100% |
+| Processing lifecycle hook              |     95.91% |   88.57% |      100% |   100% |
+| Extraction statistics                  |       100% |     100% |      100% |   100% |
+| All application source                 |     63.64% |   41.14% |    54.68% | 64.76% |
+
+The remaining helper branch handles an empty buffer in the chunk-boundary check, which currently runs only when buffered text reaches the chunk threshold. UI coverage gaps include upload interactions, rendered progress and result states, and pagination input. Browser tests in the Cypress follow-up can verify real worker startup, canvas encoding, WebAssembly and language asset loading, and recognition on a scanned PDF.
