@@ -9,6 +9,7 @@ function scanImage() {
 }
 
 const scannedPage = 'q 180 0 0 72 10 64 cm /Scan Do Q'
+const longTextPage = `BT /F1 3 Tf 4 TL 20 195 Td ${'(This is a line of extracted text.) Tj T* '.repeat(45)}(End of page.) Tj ET`
 
 export const browserPdfs = {
   single: () => pdfFixtures.text,
@@ -35,6 +36,8 @@ export const browserPdfs = {
           `BT /F1 12 Tf 20 160 Td (Ledger entry ${index + 1}) Tj ET`,
       ),
     ),
+  longText: () => makePdf([longTextPage]),
+  longMulti: () => makePdf([longTextPage, longTextPage]),
   // Octal escapes encode accented text while keeping the source ASCII for byte offsets.
   international: () =>
     makePdf([

@@ -32,6 +32,7 @@ export function summary(label: string, count: number) {
   cy.contains('h2', /^Extraction summary$/)
     .closest('section')
     .contains('dt', label)
+    .should('be.visible')
     .next('dd')
     .should('have.text', String(count))
 }
@@ -39,7 +40,7 @@ export function summary(label: string, count: number) {
 export function page(
   number: number,
   text: string | RegExp,
-  method?: 'PDF.js' | 'OCR' | 'No text',
+  method?: 'Embedded text' | 'OCR' | 'No text',
 ) {
   cy.contains('h3', new RegExp(`^Page ${number}$`)).should('be.visible')
   if (method) {

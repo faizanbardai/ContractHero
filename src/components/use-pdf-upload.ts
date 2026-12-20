@@ -66,7 +66,16 @@ export function usePdfUpload() {
     if (index === pageIndex) return
     setPageIndex(index)
     const heading = resultsHeadingRef.current
-    if (heading && heading.getBoundingClientRect().top < 0) {
+    const workspace = heading?.closest('main')
+    const focusedNavigation = document.activeElement?.closest('nav')
+    if (
+      heading &&
+      workspace &&
+      // Scrolling to the heading can push the focused pagination control out of view.
+      !heading.closest('section')?.contains(focusedNavigation ?? null) &&
+      heading.getBoundingClientRect().top <
+        workspace.getBoundingClientRect().top
+    ) {
       heading.scrollIntoView({ block: 'start' })
     }
   }

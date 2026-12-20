@@ -24,7 +24,7 @@ const stageDetails = {
 } as const
 
 const progressBarClassName =
-  'block h-2.5 w-full appearance-none overflow-hidden rounded-full bg-slate-100 [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-current [&::-webkit-progress-bar]:bg-slate-100 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-current forced-colors:appearance-auto'
+  'block h-1.5 w-full appearance-none overflow-hidden rounded-sm bg-subtle accent-primary indeterminate:appearance-auto forced-colors:appearance-auto [&::-moz-progress-bar]:bg-current [&::-webkit-progress-bar]:bg-subtle [&::-webkit-progress-value]:bg-current'
 
 // Progress updates for the same page share a completed-pages snapshot.
 // Memoizing the list lets it skip renders when only the OCR percentage changes.
@@ -48,9 +48,9 @@ const PdfProgressPageList = memo(function PdfProgressPageList({
       role="region"
       aria-label="Page extraction status"
       tabIndex={pageCount > 5 ? 0 : undefined}
-      className="mt-4 max-h-48 overflow-y-auto rounded-md focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+      className="border-divider mt-3 max-h-48 overflow-y-auto border-t focus-visible:-outline-offset-2"
     >
-      <ol role="list" className="divide-y divide-slate-100">
+      <ol role="list" className="divide-divider divide-y">
         {pageNumbers.map((pageNumber) => {
           const page = completedPages[pageNumber - 1]
           const active = pageNumber === activePage
@@ -59,7 +59,7 @@ const PdfProgressPageList = memo(function PdfProgressPageList({
             <li
               key={pageNumber}
               aria-current={active ? 'step' : undefined}
-              className={`flex items-center justify-between gap-2 px-1 py-2 text-sm text-slate-800 ${active ? 'sticky top-0 z-10 bg-blue-50' : ''}`}
+              className={`flex items-center justify-between gap-2 px-2 py-2 text-sm ${active ? 'bg-accent-soft sticky top-0 z-10' : ''}`}
             >
               <span>Page {pageNumber}</span>
               {page ? (
@@ -69,7 +69,7 @@ const PdfProgressPageList = memo(function PdfProgressPageList({
               ) : active ? (
                 <PdfExtractionStatusBadge indicator="processing" />
               ) : (
-                <span className="text-xs text-slate-600">Pending</span>
+                <span className="text-muted text-xs">Pending</span>
               )}
             </li>
           )
@@ -111,15 +111,15 @@ export function PdfProcessingProgress({
     <section
       ref={ref}
       aria-labelledby={headingId}
-      className="mt-3 rounded-xl border border-slate-200 bg-white p-3 sm:p-4"
+      className="border-divider bg-surface mt-2 rounded-md border p-3 sm:p-4"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <h2 id={headingId} className="text-base font-semibold text-slate-900">
+        <h2 id={headingId} className="text-sm font-semibold">
           Document progress
         </h2>
         <span
           aria-hidden="true"
-          className="text-lg font-semibold text-blue-700 tabular-nums"
+          className="text-accent text-sm font-semibold tabular-nums"
         >
           {percentage}%
         </span>
@@ -129,34 +129,31 @@ export function PdfProcessingProgress({
         aria-valuetext={`${completed} of ${pageCount} pages processed`}
         max={pageCount}
         value={completed}
-        className={`${progressBarClassName} mt-2 text-blue-600`}
+        className={`${progressBarClassName} text-primary mt-2`}
       />
-      <p className="mt-2 text-sm text-slate-600 tabular-nums">
+      <p className="text-muted mt-2 text-sm tabular-nums">
         {completed} of {pageCount} pages processed
       </p>
 
       {currentStage ? (
-        <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+        <div className="border-divider mt-3 border-t pt-3">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <h3 className="text-sm font-semibold text-slate-900">
-              {currentStage.label}
-            </h3>
-            <PdfExtractionStatusBadge indicator={currentStage.method} />
+            <h3 className="text-sm font-medium">{currentStage.label}</h3>
+            {ocrActive && <PdfExtractionStatusBadge indicator="ocr" />}
           </div>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="text-muted mt-1 text-sm">
             Page {completed + 1} of {pageCount}
-            {currentStage.method === 'ocr' && ' · Tesseract.js'}
           </p>
           {keepOcrSpace && (
             <div
               aria-hidden={ocrActive ? undefined : true}
               className={ocrActive ? 'mt-3' : 'invisible mt-3'}
             >
-              <div className="flex items-center justify-between gap-x-3 text-xs text-slate-700">
+              <div className="text-muted flex items-center justify-between gap-x-3 text-xs">
                 <span>Current page recognition</span>
                 <span
                   aria-hidden="true"
-                  className="w-[4ch] shrink-0 text-right font-semibold text-violet-800 tabular-nums"
+                  className="text-accent w-[4ch] shrink-0 text-right font-semibold tabular-nums"
                 >
                   {ocrPercent === undefined ? null : `${ocrPercent}%`}
                 </span>
@@ -165,13 +162,13 @@ export function PdfProcessingProgress({
                 aria-label={`OCR ${ocrStage} on page ${completed + 1}`}
                 max={100}
                 value={ocrPercent}
-                className={`${progressBarClassName} mt-1 text-violet-600`}
+                className={`${progressBarClassName} text-primary mt-1`}
               />
             </div>
           )}
         </div>
       ) : (
-        <p className="mt-2 text-sm text-slate-700">Finishing extraction…</p>
+        <p className="text-muted mt-2 text-sm">Finishing extraction…</p>
       )}
 
       <PdfProgressPageList

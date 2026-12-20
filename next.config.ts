@@ -9,7 +9,7 @@ import {
 import { OCR_CONFIG } from './src/constants/ocr'
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

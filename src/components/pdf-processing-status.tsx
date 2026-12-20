@@ -1,3 +1,4 @@
+import { CircleAlert, Info, TriangleAlert } from 'lucide-react'
 import { useCallback, type Ref, type RefObject } from 'react'
 import {
   PDF_EXTRACTION_MESSAGES,
@@ -64,16 +65,19 @@ export function PdfProcessingStatus({
   onRetry: () => void
   restoreFocus: () => void
 }) {
-  const validating = state.status === PDF_PROCESSING_STATUS.VALIDATING
-  const extracting = state.status === PDF_PROCESSING_STATUS.EXTRACTING
-  const failed = state.status === PDF_PROCESSING_STATUS.FAILED
+  const { status } = state
+  const validating = status === PDF_PROCESSING_STATUS.VALIDATING
+  const extracting = status === PDF_PROCESSING_STATUS.EXTRACTING
+  const failed = status === PDF_PROCESSING_STATUS.FAILED
+  const partial = status === PDF_PROCESSING_STATUS.PARTIALLY_COMPLETED
   const announceCompletionOnly =
-    state.status === PDF_PROCESSING_STATUS.COMPLETED && state.hasText
+    status === PDF_PROCESSING_STATUS.COMPLETED && state.hasText
   const processing = validating || extracting
   const canRetry =
-    failed ||
-    state.status === PDF_PROCESSING_STATUS.PARTIALLY_COMPLETED ||
-    state.status === PDF_PROCESSING_STATUS.CANCELLED
+    failed || partial || status === PDF_PROCESSING_STATUS.CANCELLED
+  const visible =
+    status !== PDF_PROCESSING_STATUS.IDLE && !announceCompletionOnly
+  const StatusIcon = failed ? CircleAlert : partial ? TriangleAlert : Info
 
   const actionRef = useCallback(
     (button: HTMLButtonElement | null) => {
@@ -89,22 +93,25 @@ export function PdfProcessingStatus({
   )
 
   return (
-    <div
-      className={
-        state.status === PDF_PROCESSING_STATUS.IDLE || announceCompletionOnly
-          ? undefined
-          : 'mt-3'
-      }
-    >
-      <div className="flex items-center justify-between gap-3">
+    <div className={visible ? 'mt-3' : undefined}>
+      <div
+        className={`flex items-center justify-between gap-2 ${
+          failed
+            ? 'bg-danger-soft text-danger rounded-md p-2'
+            : partial
+              ? 'bg-warning-soft text-warning rounded-md p-2'
+              : 'text-muted'
+        }`}
+      >
         <p
           role="status"
           className={
-            announceCompletionOnly
-              ? 'sr-only'
-              : `text-sm ${failed ? 'text-red-700' : 'text-slate-700'}`
+            !visible ? 'sr-only' : 'flex items-start gap-2 text-sm leading-5'
           }
         >
+          {visible && !processing && (
+            <StatusIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          )}
           {getStatusMessage(state)}
         </p>
         {(processing || canRetry) && (
@@ -112,7 +119,7 @@ export function PdfProcessingStatus({
             ref={actionRef}
             type="button"
             onClick={processing ? onCancel : onRetry}
-            className="min-h-11 shrink-0 rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-800 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+            className="button button-outline text-foreground"
           >
             {processing ? 'Cancel' : 'Retry'}
           </button>
@@ -122,7 +129,7 @@ export function PdfProcessingStatus({
       {validating && (
         <progress
           aria-label="PDF validation"
-          className="mt-2 block h-2 w-full accent-blue-600"
+          className="accent-primary mt-2 block h-1.5 w-full"
         />
       )}
       {extracting && (

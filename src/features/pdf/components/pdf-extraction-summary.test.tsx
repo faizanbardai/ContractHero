@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import type { PdfPageExtractionResult } from '@/types/pdf'
 import { PdfExtractionSummary } from './pdf-extraction-summary'
 
-test('presents counts by category and updates the summary when no pages contain text', () => {
+test('shows counts for all four categories and updates the summary when no pages contain text', () => {
   const noText = {
     pageNumber: 1,
     method: 'ocr',
@@ -35,13 +35,14 @@ test('presents counts by category and updates the summary when no pages contain 
   const { rerender } = render(<PdfExtractionSummary pages={pages} />)
   const region = screen.getByRole('region', { name: 'Extraction summary' })
   const summary = within(region)
-  expect(region).toHaveTextContent('5 total pages')
-  expect(summary.getAllByRole('term').map((term) => term.textContent)).toEqual([
-    'PDF.js',
+  const terms = summary.getAllByRole('term')
+  expect(terms.map((term) => term.textContent)).toEqual([
+    'Embedded text',
     'OCR',
     'No text',
     'Failed',
   ])
+  for (const term of terms) expect(term).toBeVisible()
   expect(
     summary
       .getAllByRole('definition')
@@ -49,7 +50,6 @@ test('presents counts by category and updates the summary when no pages contain 
   ).toEqual(['2', '1', '1', '1'])
 
   rerender(<PdfExtractionSummary pages={[noText, failed]} />)
-  expect(region).toHaveTextContent('2 total pages')
   expect(
     summary
       .getAllByRole('definition')

@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, type KeyboardEvent } from 'react'
 import type { PdfPageExtractionResult } from '@/types/pdf'
+import { getPageExtractionCategory } from '../utils/get-extraction-statistics'
 import { PdfExtractionStatusBadge } from './pdf-extraction-status-badge'
 
 export function PdfPageList({
@@ -68,12 +69,9 @@ export function PdfPageList({
   return (
     <nav
       aria-labelledby={headingId}
-      className="workspace:block mt-3 hidden rounded-xl border border-slate-200 bg-white"
+      className="workspace:block reader:flex reader:min-h-0 reader:flex-col border-divider mt-4 hidden border-t pt-2"
     >
-      <h2
-        id={headingId}
-        className="border-b border-slate-200 px-3 py-2 text-sm font-semibold text-slate-900"
-      >
+      <h2 id={headingId} className="shrink-0 px-2 py-1.5 text-sm font-semibold">
         Pages
       </h2>
       <p id={instructionsId} className="sr-only">
@@ -83,7 +81,7 @@ export function PdfPageList({
       <ol
         ref={listRef}
         role="list"
-        className="max-h-[clamp(10rem,calc(100dvh-23rem),32rem)] space-y-0.5 overflow-y-auto overscroll-contain p-1.5"
+        className="reader:max-h-none max-h-64 space-y-0.5 overflow-y-auto overscroll-contain"
       >
         {pages.map((page, index) => {
           const current = index === pageIndex
@@ -95,19 +93,16 @@ export function PdfPageList({
                 aria-current={current ? 'page' : undefined}
                 aria-describedby={current ? instructionsId : undefined}
                 tabIndex={current ? 0 : -1}
-                className="flex min-h-11 w-full flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-md border border-transparent px-2 py-1 text-start text-sm text-slate-800 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none focus-visible:ring-inset aria-[current=page]:border-blue-200 aria-[current=page]:bg-blue-50 aria-[current=page]:text-blue-900"
+                className="hover:bg-subtle aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent flex min-h-11 w-full flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-md px-2 py-1 text-start text-sm focus-visible:-outline-offset-2"
                 onClick={() => onPageChange(index)}
                 onKeyDown={handleKeyDown}
               >
-                <span className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="font-semibold tabular-nums">
-                    Page {page.pageNumber}
-                  </span>
-                  <span className="text-xs text-slate-600">
-                    {page.method === 'embedded' ? 'PDF.js' : 'OCR'}
-                  </span>
+                <span className="font-medium tabular-nums">
+                  Page {page.pageNumber}
                 </span>
-                <PdfExtractionStatusBadge indicator={page.status} />
+                <PdfExtractionStatusBadge
+                  indicator={getPageExtractionCategory(page)}
+                />
               </button>
             </li>
           )

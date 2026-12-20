@@ -8,20 +8,16 @@ import {
   useLayoutEffect,
   useRef,
   type MouseEvent,
-  type Ref,
   type SubmitEvent,
 } from 'react'
 
-const controlClass =
-  'inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-800 enabled:hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40'
+const controlClass = 'button button-ghost size-11 px-0 text-muted'
 
 export function PdfPagination({
-  ref,
   pageNumbers,
   pageIndex,
   onPageChange,
 }: {
-  ref?: Ref<HTMLElement>
   pageNumbers: readonly number[]
   pageIndex: number
   onPageChange: (index: number) => void
@@ -77,11 +73,10 @@ export function PdfPagination({
 
   return (
     <nav
-      ref={ref}
       aria-label="Page navigation"
-      className="workspace:static sticky top-0 z-10 mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-y border-slate-200 bg-white py-2"
+      className="border-divider bg-surface flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t px-3 py-1.5 sm:px-4"
     >
-      <div className="flex min-w-0 flex-[1_1_16rem] items-center justify-between gap-1.5">
+      <div className="workspace:flex-none workspace:gap-3 flex min-w-0 flex-[1_1_16rem] items-center justify-between gap-1.5">
         <div className="flex gap-1">
           <button
             type="button"
@@ -105,7 +100,7 @@ export function PdfPagination({
         </div>
         <p
           role="status"
-          className="text-center text-sm font-medium text-slate-800 tabular-nums"
+          className="text-center text-sm font-medium tabular-nums"
         >
           Page {pageNumber} of {pageCount}
         </p>
@@ -133,7 +128,7 @@ export function PdfPagination({
       </div>
 
       <form className="ml-auto flex items-center gap-2" onSubmit={handleJump}>
-        <label className="flex items-center gap-2 text-sm text-slate-700">
+        <label className="text-muted flex items-center gap-2 text-sm">
           Jump to page
           <input
             ref={inputRef}
@@ -145,13 +140,10 @@ export function PdfPagination({
             required
             defaultValue={pageNumber}
             onChange={(event) => event.currentTarget.setCustomValidity('')}
-            className="h-11 w-18 rounded-lg border border-slate-300 px-2 text-base text-slate-900 tabular-nums focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+            className="border-control bg-surface text-foreground h-11 w-16 rounded-md border px-2 text-base tabular-nums"
           />
         </label>
-        <button
-          type="submit"
-          className="min-h-11 rounded-lg bg-blue-50 px-3 text-sm font-semibold text-blue-800 hover:bg-blue-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
-        >
+        <button type="submit" className="button button-outline text-accent">
           Go
         </button>
       </form>
