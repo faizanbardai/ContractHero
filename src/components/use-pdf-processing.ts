@@ -22,7 +22,7 @@ export function usePdfProcessing() {
     const { signal } = controller
     setState({ status: PDF_PROCESSING_STATUS.VALIDATING, file })
 
-    // Keep ownership until cleanup finishes, even after the UI resets.
+    // Keep ownership through cleanup so a retry or replacement cannot overlap it.
     const done = (previous?.done ?? Promise.resolve()).then(async () => {
       const pending: {
         frame?: number
@@ -43,6 +43,7 @@ export function usePdfProcessing() {
         if (signal.aborted) return
         const result = await processPdf(file, signal, (progress) => {
           if (signal.aborted) return
+          // Show the first extraction update immediately, then batch by frame.
           if (
             progress.completedPages.length === 0 &&
             progress.stage === PDF_EXTRACTION_STAGE.EMBEDDED
@@ -67,6 +68,7 @@ export function usePdfProcessing() {
           })
         }
       } finally {
+        // A queued progress update must not overwrite the final state.
         if (pending.frame !== undefined) cancelAnimationFrame(pending.frame)
         if (active.current?.controller === controller) active.current = null
       }

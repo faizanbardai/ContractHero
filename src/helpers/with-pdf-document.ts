@@ -52,6 +52,7 @@ async function destroyLoadingTask(
   })
 
   try {
+    // Bound the wait for graceful shutdown so a stuck worker cannot block retry.
     await Promise.race([task.destroy(), workerFailed, shutdownDeadline])
   } catch {
     // The owner terminates the worker if its teardown fails.
@@ -87,6 +88,7 @@ export async function withPdfDocument<T>(
     throw new PdfDocumentError('WORKER_FAILED')
   }
 
+  // Stop waiting for PDF.js if the user cancels or the worker fails.
   const workerFailure = new AbortController()
   const documentSignal = AbortSignal.any([signal, workerFailure.signal])
   const { promise: interrupted, reject } = Promise.withResolvers<never>()

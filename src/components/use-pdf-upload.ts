@@ -15,12 +15,14 @@ export function usePdfUpload() {
   const actionButtonRef = useRef<HTMLButtonElement>(null)
   const resultsHeadingRef = useRef<HTMLHeadingElement>(null)
   const progressHadFocus = useRef(false)
+  // Count nested drag events to keep the highlight as the pointer crosses children.
   const dragDepth = useRef(0)
   const [dragActive, setDragActive] = useState(false)
   const [pageIndex, setPageIndex] = useState(0)
   const { state, start, cancel, retry, reset } = usePdfProcessing()
   const focusUploadArea = useCallback(() => uploadAreaRef.current?.focus(), [])
 
+  // Capture focus before the progress panel disappears.
   const progressRef = useCallback((section: HTMLElement | null) => {
     if (!section) return
     return () => {
@@ -31,6 +33,7 @@ export function usePdfUpload() {
   useLayoutEffect(() => {
     if (!progressHadFocus.current) return
     progressHadFocus.current = false
+    // Restore focus only if the browser dropped it when the panel went away.
     if (document.activeElement !== document.body) return
 
     const target =
@@ -74,6 +77,7 @@ export function usePdfUpload() {
 
   function handleInputChange(event: ChangeEvent<HTMLInputElement>) {
     chooseFile(event.currentTarget.files?.[0])
+    // Clearing the input lets selecting the same file fire another change event.
     event.currentTarget.value = ''
   }
 

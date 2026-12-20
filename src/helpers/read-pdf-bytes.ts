@@ -3,6 +3,7 @@ export async function readPdfBytes(
   signal: AbortSignal,
 ): Promise<Uint8Array<ArrayBuffer>> {
   signal.throwIfAborted()
+  // FileReader lets cancellation stop the underlying read.
   const reader = new FileReader()
   const { promise, resolve, reject } = Promise.withResolvers<ArrayBuffer>()
   const readError = () => reader.error ?? new Error('Could not read the PDF')

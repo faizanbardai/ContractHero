@@ -48,6 +48,7 @@ export function PdfPagination({
     event: MouseEvent<HTMLButtonElement>,
     index: number,
   ) {
+    // At either end, transfer focus when the current button becomes disabled.
     if (event.currentTarget === document.activeElement) {
       if (index === 0) focusAfterNavigation.current = nextRef.current
       if (index === pageCount - 1) {
@@ -62,6 +63,7 @@ export function PdfPagination({
     const input = inputRef.current
     if (!input) return
 
+    // Match an actual page number before converting it to an array index.
     const index = pageNumbers.indexOf(input.valueAsNumber)
     if (index === -1) {
       input.setCustomValidity('Enter a page number in this document.')

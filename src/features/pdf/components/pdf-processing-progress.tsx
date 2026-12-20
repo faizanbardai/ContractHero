@@ -26,12 +26,14 @@ const stageDetails = {
 const progressBarClassName =
   'block h-2.5 w-full appearance-none overflow-hidden rounded-full bg-slate-100 [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-current [&::-webkit-progress-bar]:bg-slate-100 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-current forced-colors:appearance-auto'
 
-// Keep the list stable while only the current OCR percentage changes.
+// Progress updates for the same page share a completed-pages snapshot.
+// Memoizing the list lets it skip renders when only the OCR percentage changes.
 const PdfProgressPageList = memo(function PdfProgressPageList({
   pageCount,
   completedPages,
 }: Pick<PdfExtractionProgress, 'pageCount' | 'completedPages'>) {
   const activePage = completedPages.length + 1
+  // Show the active page first, then recent completions, then upcoming pages.
   const pageNumbers = [
     ...(activePage <= pageCount ? [activePage] : []),
     ...completedPages.map(({ pageNumber }) => pageNumber).reverse(),

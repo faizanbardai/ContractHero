@@ -8,6 +8,7 @@ import type {
 import { createOcrSession } from './ocr-session'
 import { renderPdfPageImage } from './render-pdf-page-image'
 
+// Keep embedded text even on pages with just one meaningful character.
 const meaningfulText = new RegExp(
   '[^\\s\\p{Cc}\\p{Default_Ignorable_Code_Point}]',
   'u',
@@ -35,7 +36,7 @@ async function readPageText(
   let yieldDeadline = performance.now() + TEXT_WORK_BUDGET_MS
 
   function flushText(preserveBoundary: boolean) {
-    // Keep a trailing CR or high surrogate with the next chunk.
+    // Carry a trailing CR or high surrogate to preserve pairs across chunks.
     const carry =
       preserveBoundary && /[\r\uD800-\uDBFF]/u.test(pendingText.at(-1) ?? '')
     const end = pendingText.length - Number(carry)
@@ -68,6 +69,7 @@ async function readPageText(
           flushText(true)
 
           if (performance.now() >= yieldDeadline) {
+            // Give the browser time to paint and handle input during long text runs.
             await new Promise<void>((resolve) => setTimeout(resolve, 0))
             signal.throwIfAborted()
             yieldDeadline = performance.now() + TEXT_WORK_BUDGET_MS
@@ -100,6 +102,7 @@ async function extractPage(
     try {
       signal.throwIfAborted()
       const embeddedText = await readPageText(page, signal).catch(() => {
+        // Fall back to OCR on stream errors and propagate cancellation.
         signal.throwIfAborted()
         return ''
       })
@@ -145,8 +148,10 @@ export async function extractPdfText(
   let ocrSession: ReturnType<typeof createOcrSession> | undefined
 
   try {
+    // Process one page at a time to preserve order and limit rendering memory.
     for (let pageNumber = 1; pageNumber <= pageCount; pageNumber++) {
       signal.throwIfAborted()
+      // Share a stable snapshot across this page's progress updates.
       const progress = { pageCount, completedPages: pages.slice() }
       onProgress({ ...progress, stage: PDF_EXTRACTION_STAGE.EMBEDDED })
       const result = await extractPage(

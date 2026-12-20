@@ -18,6 +18,7 @@ export async function validatePdf(
     return 'FILE_TOO_LARGE'
   }
 
+  // Check only the signature bytes before reading the full file for parsing.
   const { signature } = PDF_VALIDATION_RULES
   const header = await readPdfBytes(file.slice(0, signature.length), signal)
   if (new TextDecoder().decode(header) !== signature) {
@@ -35,6 +36,7 @@ export async function validatePdfDocument(
 
   const { info } = await document.getMetadata()
   signal.throwIfAborted()
+  // PDF.js can open some encrypted documents and still report encryption here.
   if (
     'EncryptFilterName' in info &&
     typeof info.EncryptFilterName === 'string'

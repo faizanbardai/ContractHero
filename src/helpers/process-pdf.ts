@@ -34,6 +34,7 @@ export async function processPdf(
           onProgress,
         )
         const extraction = { pageCount: document.numPages, pages }
+        // Pages with no text still count as processed. Export requires text.
         if (pages.every((page) => page.status === PDF_PAGE_STATUS.FAILED)) {
           return {
             ...extraction,

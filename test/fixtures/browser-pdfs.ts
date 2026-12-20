@@ -35,6 +35,7 @@ export const browserPdfs = {
           `BT /F1 12 Tf 20 160 Td (Ledger entry ${index + 1}) Tj ET`,
       ),
     ),
+  // Octal escapes encode accented text while keeping the source ASCII for byte offsets.
   international: () =>
     makePdf([
       String.raw`BT /F1 12 Tf 20 160 Td (Caf\351 M\374nchen) Tj 0 -18 Td (Cr\350me br\373l\351e) Tj ET`,

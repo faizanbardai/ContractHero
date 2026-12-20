@@ -16,6 +16,7 @@ export function PdfPageList({
   const listRef = useRef<HTMLOListElement>(null)
   const currentRef = useRef<HTMLButtonElement>(null)
 
+  // Reveal the current page within the sidebar, including after a layout change.
   useLayoutEffect(() => {
     const list = listRef.current
     const current = currentRef.current
@@ -36,6 +37,7 @@ export function PdfPageList({
     return () => observer.disconnect()
   }, [pageIndex])
 
+  // Tab enters on the current page. These keys move focus within the list.
   function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     let index: number
     switch (event.key) {

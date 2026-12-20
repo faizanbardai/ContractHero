@@ -62,6 +62,7 @@ export function PdfExtractionResults({
     const target = event.target
     if (!toolbar || toolbar.contains(target)) return
 
+    // Wait for the browser to scroll to the focused control, then check for overlap.
     requestAnimationFrame(() => {
       if (document.activeElement !== target || !toolbar.isConnected) return
 
