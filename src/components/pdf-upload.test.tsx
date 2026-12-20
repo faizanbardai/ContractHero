@@ -43,13 +43,14 @@ test('opens the file picker with the keyboard and restores the introductory view
   expect(
     screen.getByRole('heading', { name: 'Start with a PDF.' }),
   ).toBeVisible()
-  expect(screen.getByRole('button', { name: 'Browse files' })).toBeEnabled()
-  await user.tab()
-  expect(input).toHaveFocus()
   await user.tab()
   expect(uploadArea).toHaveFocus()
   await user.keyboard('{Enter}')
   expect(picker).toHaveBeenCalledOnce()
+  await user.tab()
+  expect(screen.getByRole('button', { name: 'Browse files' })).toHaveFocus()
+  await user.keyboard(' ')
+  expect(picker).toHaveBeenCalledTimes(2)
 
   const file = pdf('agreement.pdf')
   await user.upload(input, file)
@@ -198,10 +199,10 @@ test('replaces a document, clears its results during validation, and resets page
   expect(await screen.findByText('Original first page')).toBeVisible()
   const list = within(screen.getByRole('navigation', { name: 'Pages' }))
   const first = list.getByRole('button', {
-    name: /^Page 1\s*PDF\.js\s*Extracted$/,
+    name: /^Page 1\s*Embedded text$/,
   })
   const second = list.getByRole('button', {
-    name: /^Page 2\s*OCR\s*Extracted$/,
+    name: /^Page 2\s*OCR$/,
   })
   expect(first).toHaveAttribute('aria-current', 'page')
   expect(first).toHaveAccessibleDescription(/use the up and down arrow keys/i)

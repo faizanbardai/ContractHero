@@ -71,7 +71,7 @@ test('preserves extracted text as plain text and shows OCR confidence on the OCR
   const firstPage = screen.getByRole('region', { name: 'Page 1' })
   expect(firstPage.textContent).toBe(embeddedText)
   expect(within(firstPage).queryByRole('button')).not.toBeInTheDocument()
-  expect(screen.getByText('PDF.js', { exact: true })).toBeVisible()
+  expect(screen.getByText('Embedded text', { exact: true })).toBeVisible()
   expect(screen.queryByText(/OCR confidence estimate/)).not.toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: 'Next page' }))
@@ -79,7 +79,9 @@ test('preserves extracted text as plain text and shows OCR confidence on the OCR
   expect(secondPage.getByText('Recognized text')).toBeVisible()
   expect(screen.getByText('OCR', { exact: true })).toBeVisible()
   expect(secondPage.getByText('OCR confidence estimate 92%')).toBeVisible()
-  expect(screen.queryByText('PDF.js', { exact: true })).not.toBeInTheDocument()
+  expect(
+    screen.queryByText('Embedded text', { exact: true }),
+  ).not.toBeInTheDocument()
 })
 
 test('keeps readable pages available alongside failed pages', async () => {

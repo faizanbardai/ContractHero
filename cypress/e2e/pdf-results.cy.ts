@@ -99,4 +99,92 @@ describe('PDF results and controls', () => {
       })
     })
   }
+
+  it('keeps focused pagination visible after a keyboard page change in a short workspace', () => {
+    cy.viewport(320, 240)
+    cy.visit('/')
+    selectPdf('large')
+    completed()
+    navigate('Next page').focus()
+    cy.press(Cypress.Keyboard.Keys.SPACE)
+    cy.get(navigation).contains('Page 2 of 100').should('be.visible')
+    navigate('Next page').should(($button) => {
+      const button = $button[0]
+      const viewport = button.closest('main')!.getBoundingClientRect()
+      const bounds = button.getBoundingClientRect()
+      expect(button.ownerDocument.activeElement).to.equal(button)
+      expect(bounds.top).to.be.at.least(viewport.top)
+      expect(bounds.bottom).to.be.at.most(viewport.bottom)
+    })
+  })
+
+  it('keeps mobile pagination above the page actions when the workspace scrolls', () => {
+    cy.viewport(390, 320)
+    cy.visit('/')
+    selectPdf('longMulti')
+    completed()
+    cy.get(navigation).then(($navigation) => {
+      const nav = $navigation[0]
+      const workspace = nav.closest('main')!
+      const bounds = nav.getBoundingClientRect()
+      cy.wrap(workspace).scrollTo(
+        0,
+        workspace.scrollTop +
+          bounds.top -
+          workspace.getBoundingClientRect().top +
+          bounds.height / 2,
+      )
+    })
+    cy.get(navigation).should(($navigation) => {
+      const bounds = $navigation[0].getBoundingClientRect()
+      const copyPage = $navigation[0].ownerDocument.querySelector(
+        'button[aria-label="Copy page 1"]',
+      )!
+      expect(bounds.bottom).to.be.at.most(copyPage.getBoundingClientRect().top)
+    })
+  })
+
+  it('keeps three-digit summary counts inside their columns on a narrow landscape viewport', () => {
+    cy.viewport(768, 520)
+    cy.visit('/')
+    selectPdf('large')
+    completed()
+    cy.contains('dt', 'Embedded text')
+      .next('dd')
+      .should(($count) => {
+        const count = $count[0]
+        expect(count.textContent).to.equal('100')
+        expect(count.getBoundingClientRect().right).to.be.at.most(
+          count.parentElement!.getBoundingClientRect().right,
+        )
+      })
+  })
+
+  for (const { width, height, scrollArea } of [
+    { width: 1280, height: 720, scrollArea: '[aria-label="Extracted text"]' },
+    { width: 390, height: 640, scrollArea: 'main' },
+  ]) {
+    it(`keeps the header and footer in view with long results at ${width} px`, () => {
+      cy.viewport(width, height)
+      cy.visit('/')
+      selectPdf('longText')
+      completed()
+      cy.get('[aria-label="Extracted text"]').should(
+        'contain.text',
+        'End of page.',
+      )
+
+      cy.get(scrollArea).scrollTo('bottom')
+      cy.get(scrollArea).should(($area) => {
+        expect($area[0].scrollTop).to.be.greaterThan(0)
+      })
+      cy.document().should((document) => {
+        const header = document.querySelector('header')!
+        const footer = document.querySelector('footer')!
+        expect(header.getBoundingClientRect().top).to.equal(0)
+        expect(footer.getBoundingClientRect().bottom).to.equal(height)
+        expect(document.scrollingElement?.scrollTop).to.equal(0)
+      })
+    })
+  }
 })

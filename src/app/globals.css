@@ -6,31 +6,86 @@
   }
 }
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@custom-variant reader {
+  @media (min-width: 48rem) and (min-height: 32rem) and (orientation: landscape) {
+    @slot;
   }
 }
 
-html {
-  scrollbar-gutter: stable;
+@theme {
+  --color-background: light-dark(#f7f8fa, #111316);
+  --color-surface: light-dark(#ffffff, #191c20);
+  --color-subtle: light-dark(#eef1f5, #24282f);
+  --color-foreground: light-dark(#1a2331, #edf0f5);
+  --color-muted: light-dark(#4e5c70, #a9b5c5);
+  --color-divider: light-dark(#dce2e9, #343a44);
+  --color-control: light-dark(#8593a6, #717d90);
+  --color-accent: light-dark(#254fb5, #a9c1ff);
+  --color-accent-soft: light-dark(#eaf0ff, #253353);
+  --color-primary: light-dark(#2854bf, #a9c1ff);
+  --color-primary-hover: light-dark(#1d439f, #bfd0ff);
+  --color-on-primary: light-dark(#ffffff, #152448);
+  --color-focus: light-dark(#2d5acc, #9fbaff);
+  --color-danger: light-dark(#a22621, #ffaaa4);
+  --color-danger-soft: light-dark(#fff0ee, #321f22);
+  --color-warning: light-dark(#79500c, #f3cb82);
+  --color-warning-soft: light-dark(#fff5e0, #30281a);
+  --color-success: light-dark(#256849, #92dbb5);
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  html {
+    color-scheme: light dark;
+  }
+
+  html[data-theme='light'] {
+    color-scheme: light;
+  }
+
+  html[data-theme='dark'] {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  button:enabled {
+    cursor: pointer;
+  }
+}
+
+@utility button {
+  @apply inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility button-primary {
+  @apply bg-primary text-on-primary enabled:hover:bg-primary-hover;
+}
+
+@utility button-outline {
+  @apply border-divider bg-surface enabled:hover:bg-subtle border;
+}
+
+@utility button-ghost {
+  @apply enabled:hover:bg-subtle;
+}
+
+@utility icon-control {
+  @apply text-muted hover:bg-subtle hover:text-foreground inline-flex size-11 shrink-0 items-center justify-center rounded-md;
+}
+
+[data-theme-indicator] {
+  display: none;
+}
+
+html:not([data-theme]) [data-theme-indicator='system'],
+html[data-theme='light'] [data-theme-indicator='light'],
+html[data-theme='dark'] [data-theme-indicator='dark'] {
+  display: block;
 }

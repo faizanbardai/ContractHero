@@ -1,30 +1,30 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
-import { Geist, Geist_Mono } from 'next/font/google'
+import { THEME_STORAGE_KEY } from '@/constants/theme'
 import './globals.css'
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
-  subsets: ['latin'],
-})
-
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
-  subsets: ['latin'],
-})
-
 export const metadata: Metadata = {
-  title: 'ContractHero | PDF workspace',
-  description: 'Select a PDF in your browser with ContractHero.',
+  title: 'ContractHero | PDF text extractor',
+  description: 'Extract text from PDFs in your browser.',
 }
+
+// Apply a saved override before the page paints. CSS handles System mode.
+const initializeTheme = `
+  try {
+    const theme = localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});
+    if (theme === 'light' || theme === 'dark') {
+      document.documentElement.dataset.theme = theme;
+    }
+  } catch {}
+`
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full scroll-pb-8 antialiased`}
-    >
-      <body className="flex min-h-full flex-col">{children}</body>
+    <html lang="en" className="h-full antialiased" suppressHydrationWarning>
+      <body className="grid h-dvh grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden">
+        <script dangerouslySetInnerHTML={{ __html: initializeTheme }} />
+        {children}
+      </body>
     </html>
   )
 }

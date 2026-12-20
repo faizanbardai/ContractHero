@@ -2,7 +2,11 @@
 
 import { ChevronDown, FileText, Upload } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { PDF_ACCEPT, PDF_PROCESSING_STATUS } from '@/constants/pdf'
+import {
+  PDF_ACCEPT,
+  PDF_PROCESSING_STATUS,
+  PDF_VALIDATION_RULES,
+} from '@/constants/pdf'
 import { PdfExtractionResults } from '@/features/pdf/components/pdf-extraction-results'
 import { PdfExtractionSummary } from '@/features/pdf/components/pdf-extraction-summary'
 import { PdfPageList } from '@/features/pdf/components/pdf-page-list'
@@ -40,18 +44,23 @@ export function PdfUpload({ children }: { children: ReactNode }) {
 
   return (
     <main
-      className={`flex flex-1 justify-center bg-slate-50 px-3 sm:px-6 ${
-        file ? 'items-start py-3 sm:py-4' : 'items-center py-6 sm:py-12'
+      className={`min-h-0 overflow-y-auto px-4 sm:px-6 ${
+        file
+          ? 'py-4 sm:py-6'
+          : 'pt-[min(3rem,8dvh)] pb-8 sm:pt-[min(6rem,11dvh)]'
       }`}
     >
       <div
-        className={`w-full min-w-0 ${file ? 'workspace:max-w-7xl max-w-3xl' : 'max-w-2xl'}`}
+        className={`relative mx-auto w-full min-w-0 ${
+          result ? 'workspace:max-w-6xl reader:h-full max-w-2xl' : 'max-w-xl'
+        }`}
       >
         {file ? <h1 className="sr-only">PDF workspace</h1> : children}
         <input
           ref={inputRef}
           type="file"
           accept={PDF_ACCEPT}
+          tabIndex={-1}
           className="sr-only"
           aria-label="Choose a PDF file"
           onChange={handleInputChange}
@@ -78,28 +87,28 @@ export function PdfUpload({ children }: { children: ReactNode }) {
                 onDragOver={handleDragOver}
                 onDragLeave={handleDragLeave}
                 onDrop={handleDrop}
-                className={`transition-colors focus-visible:ring-4 focus-visible:ring-blue-200 focus-visible:outline-none ${
+                className={`shrink-0 rounded-md ${
                   file
-                    ? 'rounded-xl border px-3 py-1.5 sm:px-4'
-                    : 'rounded-2xl border-2 border-dashed p-6 text-center shadow-sm sm:p-9'
+                    ? 'border-divider border-b pb-2'
+                    : 'cursor-pointer border border-dashed px-4 py-8 text-center sm:py-10'
                 } ${
                   dragActive
-                    ? 'border-blue-500 bg-blue-50'
-                    : 'border-slate-300 bg-white hover:border-blue-400'
+                    ? 'border-accent bg-accent-soft'
+                    : file
+                      ? ''
+                      : 'border-control bg-surface hover:border-accent'
                 }`}
               >
                 {file ? (
-                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                    <div className="flex min-w-0 flex-1 basis-36 items-center gap-2 sm:gap-3">
-                      <div
-                        className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-600"
+                  <div className="flex flex-wrap items-center gap-x-2">
+                    <div className="flex min-w-0 flex-1 basis-40 items-start gap-2">
+                      <FileText
+                        className="text-muted mt-0.5 size-4 shrink-0"
                         aria-hidden="true"
-                      >
-                        <FileText className="size-5" strokeWidth={1.7} />
-                      </div>
+                      />
                       <div className="min-w-0 flex-1">
                         <details key={file.name} className="group">
-                          <summary className="flex cursor-pointer items-start gap-1 rounded-sm text-sm font-semibold text-slate-900 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none">
+                          <summary className="flex cursor-pointer items-start gap-1 rounded-sm text-sm font-semibold">
                             <span
                               dir="auto"
                               className="min-w-0 truncate group-open:overflow-visible group-open:wrap-anywhere group-open:whitespace-normal"
@@ -112,18 +121,18 @@ export function PdfUpload({ children }: { children: ReactNode }) {
                             />
                           </summary>
                         </details>
-                        <p className="text-xs text-slate-600">
+                        <p className="text-muted mt-0.5 text-xs">
                           {formatFileSize(file.size)}
                           {pageCount !== null &&
                             ` · ${pageCount} ${pageCount === 1 ? 'page' : 'pages'}`}
                         </p>
                       </div>
                     </div>
-                    <div className="ml-auto flex shrink-0 gap-1">
+                    <div className="ml-auto flex shrink-0">
                       <button
                         type="button"
                         onClick={openPicker}
-                        className="min-h-11 rounded-lg px-2 text-sm font-semibold text-blue-700 hover:bg-blue-50 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none sm:px-3"
+                        className="button button-ghost text-accent"
                       >
                         Replace
                       </button>
@@ -131,7 +140,7 @@ export function PdfUpload({ children }: { children: ReactNode }) {
                         type="button"
                         onClick={handleRemove}
                         aria-label="Remove selected file"
-                        className="min-h-11 rounded-lg px-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none sm:px-3"
+                        className="button button-ghost text-muted"
                       >
                         Remove
                       </button>
@@ -139,33 +148,25 @@ export function PdfUpload({ children }: { children: ReactNode }) {
                   </div>
                 ) : (
                   <>
-                    <div
-                      className={`mx-auto flex size-14 items-center justify-center rounded-2xl ${
-                        dragActive
-                          ? 'bg-blue-100 text-blue-700'
-                          : 'bg-slate-100 text-slate-600'
-                      }`}
+                    <Upload
+                      className={`mx-auto size-5 ${dragActive ? 'text-accent' : 'text-muted'}`}
                       aria-hidden="true"
-                    >
-                      <Upload className="size-7" strokeWidth={1.7} />
-                    </div>
-                    <p className="mt-4 font-semibold text-slate-900">
+                    />
+                    <p className="mt-3 text-sm font-medium">
                       {dragActive
                         ? 'Drop your PDF here'
                         : 'Drag and drop your PDF here'}
                     </p>
-                    <p className="mt-1 text-sm text-slate-500">
-                      or browse files from your device
-                    </p>
                     <button
                       type="button"
                       onClick={openPicker}
-                      className="mt-5 inline-flex min-h-11 items-center justify-center rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus-visible:ring-4 focus-visible:ring-blue-200 focus-visible:outline-none"
+                      className="button button-primary mt-4 px-4"
                     >
                       Browse files
                     </button>
-                    <p className="mt-4 text-xs text-slate-500">
-                      Supported format: PDF
+                    <p className="text-muted mt-3 text-xs">
+                      PDF · up to {PDF_VALIDATION_RULES.maxFileSize / 1024 ** 2}{' '}
+                      MB and {PDF_VALIDATION_RULES.maxPageCount} pages
                     </p>
                   </>
                 )}
