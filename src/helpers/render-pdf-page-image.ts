@@ -13,6 +13,7 @@ export async function renderPdfPageImage(
   signal.throwIfAborted()
   const { width, height } = page.getViewport({ scale: 1 })
   const { targetDpi, maxCanvasDimension, maxCanvasPixels } = OCR_CONFIG
+  // Limit resolution by the longest edge and the pixel area. Area grows with scale squared.
   const scale = Math.min(
     targetDpi / PDF_POINTS_PER_INCH,
     maxCanvasDimension / Math.max(width, height),
@@ -62,6 +63,7 @@ export async function renderPdfPageImage(
       }, 'image/png')
     })
     signal.throwIfAborted()
+    // Pass the actual rendered DPI to OCR after applying the canvas limits.
     return { png, dpi: Math.max(1, Math.round(scale * PDF_POINTS_PER_INCH)) }
   } finally {
     canvas.width = 0

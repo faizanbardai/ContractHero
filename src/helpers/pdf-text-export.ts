@@ -11,6 +11,7 @@ export function serializePdfText(pages: PdfPageExtractionResult[]): string {
   const orderedPages = [...pages].sort((a, b) => a.pageNumber - b.pageNumber)
   const sections: string[] = []
 
+  // Keep the PDF's page numbers so gaps identify pages with no exportable text.
   for (const page of orderedPages) {
     const text = getPdfPageText(page)
     if (text) sections.push(`--- Page ${page.pageNumber} ---\n\n${text}`)

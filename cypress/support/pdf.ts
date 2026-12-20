@@ -73,12 +73,14 @@ export function downloadText(name: 'ocr.txt' | 'international.txt') {
   })
 }
 
+// Hold the real worker response so tests can act while OCR is initializing.
 export function holdOcrWorker() {
   const { promise, resolve } = Promise.withResolvers<void>()
   cy.intercept(
     { method: 'GET', pathname: '/ocr/worker.min.js', times: 1 },
     (request) => {
       request.continue((response) => {
+        // Keep this response out of the cache so later flows make a fresh request.
         response.headers['cache-control'] = 'no-store'
         return promise
       })

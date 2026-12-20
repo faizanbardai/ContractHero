@@ -9,7 +9,10 @@ type WorkerResponse = { jobId: string } & (
   | { status: 'reject'; data: unknown }
 )
 
-/** Use the pinned Tesseract.js worker protocol to own the worker before initialization. */
+/**
+ * Use the pinned Tesseract.js worker protocol so cancellation can terminate
+ * the worker while it loads the engine or language model.
+ */
 export async function createOcrSession(signal: AbortSignal) {
   signal.throwIfAborted()
   const assetUrl = new URL(OCR_CONFIG.assetPath, location.origin).href
@@ -81,6 +84,7 @@ export async function createOcrSession(signal: AbortSignal) {
 
     rejectJob = reject
     worker.addEventListener('message', receive)
+    // Shut down stalled OCR without blocking embedded extraction on later pages.
     const timeout = setTimeout(() => {
       close(new Error('OCR job timed out'))
     }, OCR_CONFIG.jobTimeoutMs)
@@ -134,6 +138,7 @@ export async function createOcrSession(signal: AbortSignal) {
             }, // AUTO
             output: { text: true },
           },
+          // Transfer the PNG buffer to the worker without copying it.
           [image.buffer],
           onProgress,
         )
@@ -143,7 +148,8 @@ export async function createOcrSession(signal: AbortSignal) {
         }
       } finally {
         if (!closed) {
-          // Truncate Tesseract's temporary file even if recognition failed before writing it.
+          // Clear Tesseract's temporary input even after a failed job.
+          // Discard the worker if cleanup fails.
           await runJob('FS', {
             method: 'writeFile',
             args: ['/input', new Uint8Array(0)],

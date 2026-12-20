@@ -25,12 +25,14 @@ const nextConfig: NextConfig = {
 export default async function configureNext(
   phase: string,
 ): Promise<NextConfig> {
+  // Stage PDF.js and OCR assets in public for same-origin loading.
   if (phase === PHASE_DEVELOPMENT_SERVER || phase === PHASE_PRODUCTION_BUILD) {
     const projectRoot = process.cwd()
     const require = createRequire(join(projectRoot, 'package.json'))
     const publicRoot = join(projectRoot, 'public')
     const pdfjsRoot = dirname(require.resolve('pdfjs-dist/package.json'))
     const tesseractRoot = dirname(require.resolve('tesseract.js/package.json'))
+    // Resolve from Tesseract's package so the staged core matches its worker.
     const coreRoot = dirname(
       createRequire(join(tesseractRoot, 'package.json')).resolve(
         'tesseract.js-core/package.json',

@@ -81,6 +81,7 @@ export function PdfProcessingStatus({
       actionButtonRef.current = button
       return () => {
         actionButtonRef.current = null
+        // Return focus to the upload area when the focused action goes away.
         if (button === document.activeElement) restoreFocus()
       }
     },
